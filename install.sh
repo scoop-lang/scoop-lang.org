@@ -32,7 +32,7 @@ scoop_install() {
             --home=*) scoop_install_root=${scoop_arg#--home=} ;;
             -h|--help)
                 printf '%s\n' \
-                    'Usage: sh install.sh [VERSION] [--target TARGET] [--component gui,vendor] [--skip-docs] [--home DIR]' \
+                    'Usage: sh install.sh [VERSION] [--target TARGET] [--component NAME[,NAME...]] [--skip-docs] [--home DIR]' \
                     'Bootstrap scoop-install and install a toolchain (latest and the native target by default).' \
                     'All arguments are passed to: scoop-install toolchain install' \
                     'Set SCOOP_NO_MODIFY_PATH=1 to leave shell configuration unchanged.'
@@ -72,6 +72,13 @@ scoop_install() {
     SCOOP_HOME=$scoop_install_root "$scoop_download_dir/scoop-install" toolchain install "$@"
 
     scoop_bin=$scoop_install_root/bin
+    # The installer only seeds bin/scoop-install on the first install.
+    mv -f "$scoop_download_dir/scoop-install" "$scoop_bin/scoop-install"
+    mkdir -p "$scoop_install_root/commands"
+    scoop_install_command=$scoop_install_root/commands/scoop-install
+    if [ ! -e "$scoop_install_command" ] && [ ! -L "$scoop_install_command" ]; then
+        ln -s ../bin/scoop-install "$scoop_install_command" || [ -e "$scoop_install_command" ]
+    fi
     scoop_quoted=$(scoop_quote "$scoop_bin")
     scoop_path_line="case \":\$PATH:\" in *\":\"${scoop_quoted}\":\"*) ;; *) export PATH=${scoop_quoted}:\"\$PATH\" ;; esac"
     if [ "${SCOOP_NO_MODIFY_PATH:-0}" != 1 ]; then
