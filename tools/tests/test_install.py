@@ -22,8 +22,10 @@ mkdir -p "$SCOOP_HOME"
 printf '%s\\n' "$@" > "$SCOOP_HOME/arguments"
 [ "${TEST_INSTALL_FAIL:-0}" = 0 ] || exit 23
 mkdir -p "$SCOOP_HOME/bin"
-cp "$0" "$SCOOP_HOME/bin/scoop-install"
-cp "$0" "$SCOOP_HOME/bin/scoop"
+if [ ! -f "$SCOOP_HOME/bin/scoop-install" ]; then
+    cp "$0" "$SCOOP_HOME/bin/scoop-install"
+    ln -s scoop-install "$SCOOP_HOME/bin/scoop"
+fi
 """)
         self.url, self.requests = server(self, self.site)
         self.env = {
@@ -68,6 +70,31 @@ cp "$0" "$SCOOP_HOME/bin/scoop"
                 (self.user / name).read_text().count("# Scoop programming language"), 1
             )
         self.assertEqual(list((home / "tmp").iterdir()), [])
+
+    def test_upgrade_replaces_old_manager_and_registers_the_shared_command(self):
+        self.install()
+        home = self.user / ".scoop"
+        manager = home / "bin/scoop-install"
+        previous = manager.read_bytes()
+        download = self.site / "manager"
+        download.write_bytes(previous + b"# newer installer\n")
+
+        self.env["TEST_INSTALL_FAIL"] = "1"
+        self.install(success=False)
+        self.assertEqual(manager.read_bytes(), previous)
+        del self.env["TEST_INSTALL_FAIL"]
+
+        self.install()
+        self.assertEqual(manager.read_bytes(), download.read_bytes())
+        self.assertTrue((home / "commands/scoop-install").samefile(manager))
+        self.assertTrue((home / "bin/scoop").samefile(manager))
+
+    def test_existing_shared_install_command_is_preserved(self):
+        command = self.user / ".scoop/commands/scoop-install"
+        command.parent.mkdir(parents=True)
+        command.write_text("user command")
+        self.install()
+        self.assertEqual(command.read_text(), "user command")
 
     def test_arguments_and_custom_home_path_quoting(self):
         home = self.root / "it's a 中文 home"

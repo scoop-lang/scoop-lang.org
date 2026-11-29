@@ -57,7 +57,7 @@ API 文档由工具链的 post-install 调用 `scoop doc` 生成，位于 `~/.sc
 
 官网脚本只探测宿主、下载独立的 [scoop-install](https://github.com/scoop-lang/scoop-install)，并把参数传给 `scoop-install toolchain install`。组件选择、版本管理和文档生成由安装器负责。
 
-当前 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.1.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。安装器版本与工具链版本独立；默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261129`。
+当前 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.2.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。macOS／Linux 上重新运行脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261129`。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
