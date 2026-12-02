@@ -53,6 +53,7 @@ scoop_install() {
                 scoop_error 'the macOS release requires Apple Silicon'
             scoop_host=aarch64-apple-darwin
             ;;
+        Linux/aarch64|Linux/arm64) scoop_host=aarch64-unknown-linux-gnu ;;
         Linux/x86_64|Linux/amd64) scoop_host=x86_64-unknown-linux-gnu ;;
         MINGW*|MSYS*|CYGWIN*) scoop_error 'on Windows run: irm https://scoop-lang.org/install.ps1 | iex' ;;
         *) scoop_error "unsupported host: $scoop_system/$scoop_machine" ;;
@@ -65,7 +66,7 @@ scoop_install() {
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    scoop_url=${SCOOP_INSTALL_URL:-https://release.scoop-lang.org/installers/0.2.0/scoop-install-$scoop_host}
+    scoop_url=${SCOOP_INSTALL_URL:-https://release.scoop-lang.org/installers/0.3.0/scoop-install-$scoop_host}
     printf 'Downloading scoop-install for %s...\n' "$scoop_host"
     curl -fSL --retry 3 "$scoop_url" -o "$scoop_download_dir/scoop-install"
     chmod +x "$scoop_download_dir/scoop-install"

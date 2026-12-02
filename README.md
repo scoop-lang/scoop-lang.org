@@ -57,7 +57,7 @@ API 文档由工具链的 post-install 调用 `scoop doc` 生成，位于 `~/.sc
 
 官网脚本只探测宿主、下载独立的 [scoop-install](https://github.com/scoop-lang/scoop-install)，并把参数传给 `scoop-install toolchain install`。组件选择、版本管理和文档生成由安装器负责。
 
-当前 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.2.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。macOS／Linux 上重新运行脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261202`。
+本版 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.3.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。重新运行引导脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261202`。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
@@ -71,7 +71,7 @@ irm https://scoop-lang.org/install.ps1 | iex
 
 默认安装目录为 `~/.scoop`；`--home DIR` 或 `SCOOP_HOME` 可覆盖。`SCOOP_NO_MODIFY_PATH=1` 跳过持久化 PATH。`SCOOP_INSTALL_URL` 可指定 bootstrap 下载的安装器文件 URL，`SCOOP_DIST_SERVER` 指定安装器读取的发行镜像根。详细使用方式见 [快速开始页面](src/pages/docs/install.html)。
 
-打包仓库生成完整 TOML manifest，显式关联 host、target、bin、base、GUI、native、sources 和 vendor，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/ad6e8a2c72cf822700b6f1d1e524dfcab563742f/docs/distribution/MANIFEST.md)。先把三平台组件上传到 R2 的 `<release-dir>/{macos,linux,windows}/`，全局 sources／vendor 以 macOS 产物为准，再发布索引：
+打包仓库生成完整 TOML manifest，显式关联 host、target、bin、base、GUI、native、共享 tools、sources 和按目标选取的 vendor 源码，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。先发布四个宿主的安装器到 `installers/0.3.0/`。组件归档按生产者上传到 R2 的 `<release-dir>/{shared,macos,linux,windows}/`。tools、sources 和各 vendor 源码归档各上传一份到 shared，所有宿主共用 macos 目录中的鸿蒙目标归档。随后发布索引：
 
 ```sh
 python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-02 --latest --dry-run

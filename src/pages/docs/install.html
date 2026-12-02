@@ -3,11 +3,12 @@
 <p class="intro">用 <code>scoop-install</code> 安装所需版本和目标，再运行第一个程序。安装器在独立的 <a href="https://github.com/scoop-lang/scoop-install">scoop-lang/scoop-install</a> 仓库维护。</p>
 
 <h2 id="install">安装工具链</h2>
-<p>默认安装宿主命令、一个本机目标的预编译基础库，以及支持 LSP 源码导航的 <code>sources</code>。GUI 库、其他 target 和上游 <code>vendor</code> 源码可按需添加。工具链自带 LLVM、LLDB 与调试器所需的 Python；安装器自身不要求 Python、Rust、Cargo 或系统 tar。</p>
+<p>默认安装宿主命令、共享 VS Code 扩展与编程 skill、一个本机目标的预编译基础库，以及支持 LSP 源码导航的 <code>sources</code>。GUI 库、其他 target 和上游 <code>vendor</code> 源码可按需添加。工具链自带 LLVM、LLDB 与调试器所需的 Python；安装器自身不要求 Python、Rust、Cargo 或系统 tar。</p>
 <div class="table-wrap"><table>
   <tr><th>宿主</th><th>默认 target</th><th>可追加 target 与构建要求</th></tr>
   <tr><td>Apple Silicon macOS</td><td><code>aarch64-apple-darwin</code></td><td>可追加 <code>x86_64-apple-darwin</code>；应用构建需 Xcode 或 Command Line Tools 与 macOS SDK。当前发行基线 macOS 27.0.1。</td></tr>
   <tr><td>x86-64 GNU/Linux</td><td><code>x86_64-unknown-linux-gnu</code></td><td>可追加 <code>x86_64-unknown-linux-musl</code>；需 GCC、GNU ld 与开发文件，musl 目标另需 musl-gcc。当前基线 glibc 2.43／musl 1.2.5；musl 不提供 GUI 组件。</td></tr>
+  <tr><td>ARM64 GNU/Linux</td><td><code>aarch64-unknown-linux-gnu</code></td><td>可追加 <code>aarch64-unknown-linux-musl</code> 的基础库。</td></tr>
   <tr><td>x64 Windows</td><td><code>x86_64-pc-windows-msvc-ucrt</code></td><td>可追加 <code>x86_64-w64-windows-llvm-mingw-ucrt</code>、<code>x86_64-w64-windows-llvm-mingw-msvcrt</code>，自动安装对应 LLVM-MinGW SDK 数据。默认 MSVC 目标需本机 C++ Build Tools 与 Windows SDK；当前发行基线 build 10.0.26300。</td></tr>
 </table></div>
 <p>可安装组合与系统要求以该版本的 manifest 和<a href="https://github.com/scoop-lang/scoop/blob/main/scripts/release.toml">发行配置</a>为准。GNU 宿主程序不保证在纯 musl 系统运行；<code>scoop.asyncio</code> 的 Linux 程序另需内核 6.1 及可用的 io_uring。</p>
@@ -31,11 +32,12 @@ curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261202</code
 <p>安装器和工具链组件均从 <code>release.scoop-lang.org</code> 下载。当前安装器版本为 <code>0.2.0</code>，也可以直接下载对应宿主的可执行文件：</p>
 <div class="table-wrap"><table>
   <tr><th>宿主</th><th>安装器下载</th></tr>
-  <tr><td>Apple Silicon macOS</td><td><a href="https://release.scoop-lang.org/installers/0.2.0/scoop-install-aarch64-apple-darwin">scoop-install（ARM64）</a></td></tr>
-  <tr><td>x86-64 GNU/Linux</td><td><a href="https://release.scoop-lang.org/installers/0.2.0/scoop-install-x86_64-unknown-linux-gnu">scoop-install（x86-64）</a></td></tr>
-  <tr><td>x64 Windows</td><td><a href="https://release.scoop-lang.org/installers/0.2.0/scoop-install-x86_64-pc-windows-gnullvm.exe">scoop-install.exe（x64）</a></td></tr>
+  <tr><td>Apple Silicon macOS</td><td><a href="https://release.scoop-lang.org/installers/0.3.0/scoop-install-aarch64-apple-darwin">scoop-install（ARM64）</a></td></tr>
+  <tr><td>x86-64 GNU/Linux</td><td><a href="https://release.scoop-lang.org/installers/0.3.0/scoop-install-x86_64-unknown-linux-gnu">scoop-install（x86-64）</a></td></tr>
+  <tr><td>ARM64 GNU/Linux</td><td><a href="https://release.scoop-lang.org/installers/0.3.0/scoop-install-aarch64-unknown-linux-gnu">scoop-install（ARM64）</a></td></tr>
+  <tr><td>x64 Windows</td><td><a href="https://release.scoop-lang.org/installers/0.3.0/scoop-install-x86_64-pc-windows-gnullvm.exe">scoop-install.exe（x64）</a></td></tr>
 </table></div>
-<p><a href="https://release.scoop-lang.org/installers/0.2.0/SHA256SUMS">SHA-256 校验清单</a>。将下载的文件命名为 <code>scoop-install</code>（Windows 为 <code>scoop-install.exe</code>；macOS／Linux 需执行 <code>chmod +x scoop-install</code>），运行：</p>
+<p><a href="https://release.scoop-lang.org/installers/0.3.0/SHA256SUMS">SHA-256 校验清单</a>。将下载的文件命名为 <code>scoop-install</code>（Windows 为 <code>scoop-install.exe</code>；macOS／Linux 需执行 <code>chmod +x scoop-install</code>），运行：</p>
 <pre><code class="language-sh">./scoop-install toolchain install latest</code></pre>
 <p>手动安装后，将管理目录的 <code>bin</code> 加入 PATH（默认 <code>~/.scoop/bin</code>，Windows 为 <code>%USERPROFILE%\.scoop\bin</code>），再查询和管理工具链：</p>
 <pre><code class="language-sh">scoop-install show
@@ -45,6 +47,8 @@ scoop-install component list</code></pre>
 <p>默认只选择本机 target；显式 <code>--target</code> 列表替代默认列表，可以重复传入或用逗号分隔。安装目标后仍须在编译时用 <code>--target</code> 选择它。以下示例适用于 macOS：</p>
 <pre><code class="language-sh">scoop-install target add x86_64-apple-darwin
 scoop-install component add gui --target aarch64-apple-darwin
+scoop-install component add vendor-base --target aarch64-apple-ios
+scoop-install component add vendor-gui --target aarch64-apple-ios
 scoop-install component add vendor
 scoop-install component remove vendor
 scoop-install target remove x86_64-apple-darwin</code></pre>

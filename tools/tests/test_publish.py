@@ -20,26 +20,47 @@ class PublicationTests(unittest.TestCase):
     def setUp(self):
         self.root = temporary(self)
         self.document = {
-            "schema": 1,
+            "schema": 2,
             "release": "1.2.3",
             "version": "1.2.3",
             "revision": "revision-one",
             "sources": "sources",
-            "vendor": "vendor",
+            "tools": "tools",
+            "vendor-llvm": "vendor-llvm",
             "hosts": {},
             "targets": {},
             "archives": {},
         }
         # Filenames intentionally do not encode the host or component relationships.
-        components = ["sources", "vendor"]
+        components = [
+            "sources",
+            "tools",
+            "vendor-llvm",
+            "base-sources",
+            "graphics-sources",
+            "ohos-base",
+            "ohos-gui",
+            "ohos-native",
+        ]
+        ohos = "aarch64-unknown-linux-ohos"
+        self.document["targets"][ohos] = {
+            "base": "ohos-base",
+            "gui": "ohos-gui",
+            "native": "ohos-native",
+            "vendor-base": ["base-sources"],
+            "vendor-gui": ["graphics-sources"],
+        }
         for index, host in enumerate(publish.PLATFORMS):
             target, binary, base = f"target-{index}", f"bin-{index}", f"base-{index}"
             self.document["hosts"][host] = {
                 "default-target": target,
-                "targets": [target],
+                "targets": [target, ohos],
                 "bin": binary,
             }
-            self.document["targets"][target] = {"base": base}
+            self.document["targets"][target] = {
+                "base": base,
+                "vendor-base": ["base-sources"],
+            }
             components.extend((binary, base))
         for index, component in enumerate(components):
             self.document["archives"][component] = {
@@ -79,8 +100,13 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         manifest = tomllib.loads((self.output / "versions/1.2.3.toml").read_text())
         for component, platform in (
-            ("sources", "macos"),
-            ("vendor", "macos"),
+            ("sources", "shared"),
+            ("tools", "shared"),
+            ("base-sources", "shared"),
+            ("graphics-sources", "shared"),
+            ("vendor-llvm", "shared"),
+            ("ohos-base", "macos"),
+            ("ohos-native", "macos"),
             ("bin-1", "linux"),
             ("base-2", "windows"),
         ):
