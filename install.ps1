@@ -41,7 +41,7 @@ function Install-ScoopToolchain {
     }
     $scoopUrl = $env:SCOOP_INSTALL_URL
     if (-not $scoopUrl) {
-        $scoopUrl = 'https://release.scoop-lang.org/installers/0.2.0/scoop-install-x86_64-pc-windows-gnullvm.exe'
+        $scoopUrl = 'https://release.scoop-lang.org/installers/0.3.0/scoop-install-x86_64-pc-windows-gnullvm.exe'
     }
     $scoopDownloadDir = Join-Path $scoopInstallRoot ('tmp\bootstrap.' + [IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory -Force -Path $scoopDownloadDir | Out-Null
@@ -52,6 +52,7 @@ function Install-ScoopToolchain {
         & $scoopManager toolchain install @InstallArgs | Out-Host
         if ($LASTEXITCODE -ne 0) { return $LASTEXITCODE }
         $scoopBin = Join-Path $scoopInstallRoot 'bin'
+        Copy-Item -LiteralPath $scoopManager -Destination (Join-Path $scoopBin 'scoop-install.exe') -Force
         if ($env:SCOOP_NO_MODIFY_PATH -ne '1') { Add-ScoopUserPath $scoopBin }
         if (-not (Test-ScoopPathContains $env:Path $scoopBin)) { $env:Path = "$scoopBin;$env:Path" }
         Write-Host "Scoop is installed in $scoopInstallRoot."

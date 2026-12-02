@@ -18,6 +18,7 @@ PLATFORMS = {
     "aarch64-apple-darwin": "macos",
     "x86_64-unknown-linux-gnu": "linux",
     "x86_64-pc-windows-gnullvm": "windows",
+    "aarch64-unknown-linux-gnu": "linux",
 }
 
 
@@ -50,12 +51,14 @@ def name(value):
 
 def rewrite(document, release_dir, base_url):
     document = copy.deepcopy(document)
-    if document["schema"] != 1:
+    if document["schema"] != 2:
         raise ValueError("Unsupported component manifest schema")
     name(document["version"])
     name(document["release"])
     name(release_dir)
-    locations = {document["sources"]: "macos", document["vendor"]: "macos"}
+    locations = {document["sources"]: "shared", document["tools"]: "shared"}
+    if "vendor-llvm" in document:
+        locations[document["vendor-llvm"]] = "shared"
 
     def assign(component, platform):
         previous = locations.setdefault(component, platform)
@@ -69,10 +72,14 @@ def rewrite(document, release_dir, base_url):
         assign(selection["bin"], platform)
         for target in selection["targets"]:
             resources = document["targets"][target]
-            assign(resources["base"], platform)
+            producer = "macos" if target == "aarch64-unknown-linux-ohos" else platform
+            assign(resources["base"], producer)
+            for group in ("vendor-base", "vendor-gui"):
+                for component in resources.get(group, []):
+                    assign(component, "shared")
             for optional in ("gui", "native"):
                 if optional in resources:
-                    assign(resources[optional], platform)
+                    assign(resources[optional], producer)
     if locations.keys() != document["archives"].keys():
         raise ValueError("Manifest archives do not match the referenced components")
     for component, archive in document["archives"].items():
