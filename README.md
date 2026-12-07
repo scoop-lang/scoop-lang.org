@@ -57,11 +57,11 @@ API 文档由工具链的 post-install 调用 `scoop doc` 生成，位于 `~/.sc
 
 官网脚本只探测宿主、下载独立的 [scoop-install](https://github.com/scoop-lang/scoop-install)，并把参数传给 `scoop-install toolchain install`。组件选择、版本管理和文档生成由安装器负责。
 
-本版 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.3.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。重新运行引导脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261207`。
+本版 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.3.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。重新运行引导脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261208`。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261207 --target x86_64-unknown-linux-musl
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261208 --target x86_64-unknown-linux-musl
 ```
 
 ```powershell
@@ -74,15 +74,15 @@ irm https://scoop-lang.org/install.ps1 | iex
 打包仓库生成完整 TOML manifest，显式关联 host、target、bin、base、GUI、native、共享 tools、sources 和按目标选取的 vendor 源码，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。先发布四个宿主的安装器到 `installers/0.3.0/`。组件归档按生产者上传到 R2 的 `<release-dir>/{shared,macos,linux,windows}/`。tools、sources 和各 vendor 源码归档各上传一份到 shared，所有宿主共用 macos 目录中的鸿蒙目标归档。随后发布索引：
 
 ```sh
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-07 --latest --dry-run
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-07 --latest
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-08 --latest --dry-run
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-08 --latest
 ```
 
 需要 Python 3.11+。`tools/publish_release_index.sh` 是同一命令的 shell 入口。脚本按 manifest 中的关系改写归档 URL，不扫描 bucket 或从文件名推断组件；不会代为上传归档。固定入口为 `versions/<version>.toml`，只有显式 `--latest` 才更新 `latest.toml`。固定索引使用条件写入：内容相同可以重试，版本已指向其他构建时拒绝覆盖，并保留 latest。重打包必须使用新版本。
 
 `--dry-run` 只在 `tmp/release-index/` 生成结果，不读取凭据、不访问网络。实际发布沿用 `SCOOP_RELEASE_R2_KEY_ID`、`SCOOP_RELEASE_R2_SECRET`、`SCOOP_RELEASE_R2_ENDPOINT`，bucket 默认为 `scoop-releases`，公开域名为 `release.scoop-lang.org`。正式发布顺序为组件归档与安装器、固定 manifest、latest，最后更新官网 bootstrap 的安装器版本。安装器放在 `installers/<installer-version>/`，按宿主命名并提供 `SHA256SUMS`；已发布版本使用固定路径，后续构建另选版本。
 
-本次发布共 36 个工具链组件，覆盖 3 个宿主、10 个 target；固定索引为 [`versions/0.0.0-dev.20261207.toml`](https://release.scoop-lang.org/versions/0.0.0-dev.20261207.toml)，归档位于 `2026-12-07/` 下。
+本次发布共 35 个工具链组件，覆盖 3 个宿主、10 个 target；固定索引为 [`versions/0.0.0-dev.20261208.toml`](https://release.scoop-lang.org/versions/0.0.0-dev.20261208.toml)，归档位于 `2026-12-08/` 下。
 
 ```sh
 sh -n install.sh tools/publish_release_index.sh
@@ -149,7 +149,7 @@ python3 tools/check_reference.py types ffi    # 指定页面
 
 ### 发布用的 API 文档
 
-CI 使用仓库内的 `data/api-docs.tar.xz`，不依赖 runner 上预装 Scoop。压缩包顶层就是 `scoop doc` 生成的站点，包含 `index.html`、`assets/` 和 `c/`，不套额外的目录。当前快照更新于 2026-12-06，由 release `2026-12-07`（Scoop `0.0.0-dev.20261207`，revision `90ac4641436075ce6d9f53475c6b76fb9bcc6309`）的 post-install 生成，安装了 lib-base 与 lib-gui 包，覆盖 `aarch64-apple-darwin` 的 49 个系统库；API 内容中的条件声明与该目标平台一致。
+CI 使用仓库内的 `data/api-docs.tar.xz`，不依赖 runner 上预装 Scoop。压缩包顶层就是 `scoop doc` 生成的站点，包含 `index.html`、`assets/` 和 `c/`，不套额外的目录。当前快照更新于 2026-12-08，由 release `2026-12-08`（Scoop `0.0.0-dev.20261208`，revision `2bacd89354208e85bd5ff2a8d3fce00230bb7093`）的 post-install 生成，安装了 lib-base 与 lib-gui 包，覆盖 `aarch64-apple-darwin` 的 49 个系统库；API 内容中的条件声明与该目标平台一致。
 
 更新工具链、生成并检查新的 API 文档后，在网站仓库根目录执行：
 
