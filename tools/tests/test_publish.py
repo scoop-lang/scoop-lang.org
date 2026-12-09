@@ -121,6 +121,44 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             publish.rewrite(self.document, "2026-11-11", "https://example.org")
 
+    def test_one_windows_host_and_three_target_archives(self):
+        host = "x86_64-pc-windows-gnullvm"
+        triples = [
+            "x86_64-pc-windows-msvc-ucrt",
+            "x86_64-w64-windows-llvm-mingw-msvcrt",
+            "x86_64-w64-windows-llvm-mingw-ucrt",
+        ]
+        ids = [
+            "toolchain-" + host,
+            "tooling",
+            *("target-" + triple for triple in triples),
+        ]
+        manifest = {
+            "schema": 3,
+            "version": "1",
+            "release": "1",
+            "tooling": "tooling",
+            "hosts": {
+                host: {
+                    "toolchain": ids[0],
+                    "default-target": triples[0],
+                    "targets": triples,
+                }
+            },
+            "targets": {triple: {"target": "target-" + triple} for triple in triples},
+            "archives": {
+                key: {"path": key + ".tar.xz", "size": 1, "sha256": "0" * 64}
+                for key in ids
+            },
+        }
+        result = publish.rewrite(manifest, "candidate", "https://release.example")
+        for key in ids:
+            platform = "shared" if key == "tooling" else "windows"
+            self.assertEqual(
+                result["archives"][key]["path"],
+                f"https://release.example/candidate/{platform}/{key}.tar.xz",
+            )
+
     def test_fixed_manifest_is_immutable_and_latest_is_explicit(self):
         remote = self.root / "r2"
         remote.mkdir()
