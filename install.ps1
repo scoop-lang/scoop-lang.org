@@ -27,7 +27,7 @@ function Install-ScoopToolchain {
         } elseif ($item.StartsWith('--home=')) {
             $scoopInstallRoot = $item.Substring(7)
         } elseif ($item -in '--help', '-h') {
-            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component gui,vendor] [--skip-docs] [--home DIR]'
+            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component tooling] [--skip-docs] [--home DIR]'
             Write-Host 'All arguments are passed to scoop-install toolchain install.'
             Write-Host 'Set SCOOP_NO_MODIFY_PATH=1 to leave the user PATH unchanged.'
             return 0
@@ -41,7 +41,7 @@ function Install-ScoopToolchain {
     }
     $scoopUrl = $env:SCOOP_INSTALL_URL
     if (-not $scoopUrl) {
-        $scoopUrl = 'https://release.scoop-lang.org/installers/0.3.0/scoop-install-x86_64-pc-windows-gnullvm.exe'
+        $scoopUrl = 'https://release.scoop-lang.org/installers/0.4.0/scoop-install-x86_64-pc-windows-gnullvm.exe'
     }
     $scoopDownloadDir = Join-Path $scoopInstallRoot ('tmp\bootstrap.' + [IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory -Force -Path $scoopDownloadDir | Out-Null

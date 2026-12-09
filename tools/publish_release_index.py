@@ -51,12 +51,17 @@ def name(value):
 
 def rewrite(document, release_dir, base_url):
     document = copy.deepcopy(document)
-    if document["schema"] != 2:
+    if document["schema"] not in (2, 3):
         raise ValueError("Unsupported component manifest schema")
     name(document["version"])
     name(document["release"])
     name(release_dir)
-    locations = {document["sources"]: "shared", document["tools"]: "shared"}
+    bundled = document["schema"] == 3
+    locations = (
+        {document["tooling"]: "shared"}
+        if bundled
+        else {document["sources"]: "shared", document["tools"]: "shared"}
+    )
     if "vendor-llvm" in document:
         locations[document["vendor-llvm"]] = "shared"
 
@@ -69,10 +74,13 @@ def rewrite(document, release_dir, base_url):
         platform = PLATFORMS[host]
         if selection["default-target"] not in selection["targets"]:
             raise ValueError(f"Missing default target for {host}")
-        assign(selection["bin"], platform)
+        assign(selection["toolchain" if bundled else "bin"], platform)
         for target in selection["targets"]:
             resources = document["targets"][target]
             producer = "macos" if target == "aarch64-unknown-linux-ohos" else platform
+            if bundled:
+                assign(resources["target"], producer)
+                continue
             assign(resources["base"], producer)
             for group in ("vendor-base", "vendor-gui"):
                 for component in resources.get(group, []):
