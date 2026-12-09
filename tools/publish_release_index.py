@@ -77,7 +77,7 @@ def rewrite(document, release_dir, base_url):
             for group in ("vendor-base", "vendor-gui"):
                 for component in resources.get(group, []):
                     assign(component, "shared")
-            for optional in ("gui", "native"):
+            for optional in ("gui", "native", "profiling"):
                 if optional in resources:
                     assign(resources[optional], producer)
     if locations.keys() != document["archives"].keys():
