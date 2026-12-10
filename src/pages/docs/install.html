@@ -44,6 +44,7 @@ curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261209</code
 scoop-install toolchain list
 scoop-install target list
 scoop-install component list</code></pre>
+<p>采用共享目标清单的版本在各宿主上列出相同的目标。旧版本按各自清单显示。用 <code>scoop-install target list --installed</code> 查看本机实际安装的目标。目标包可安装时，编译链接仍可能需要外部 SDK，生成的程序须在支持该目标的环境中运行。</p>
 <p>默认只选择本机 target；显式 <code>--target</code> 列表替代默认列表，可以重复传入或用逗号分隔。安装目标后仍须在编译时用 <code>--target</code> 选择它。以下示例适用于 macOS：</p>
 <pre><code class="language-sh">scoop-install target add x86_64-apple-darwin
 scoop-install component add tooling

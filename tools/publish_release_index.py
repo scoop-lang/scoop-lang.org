@@ -70,11 +70,23 @@ def rewrite(document, release_dir, base_url):
         if previous != platform:
             raise ValueError(f"Conflicting storage locations for {component}")
 
+    # Original schema 3 manifests had producer-specific host lists.
+    # Keep their object keys stable when retrying a fixed release.
+    shared_targets = bundled and all(
+        set(host["targets"]) == document["targets"].keys()
+        for host in document["hosts"].values()
+    )
+    if shared_targets:
+        for target in document["targets"].values():
+            assign(target["target"], "targets")
+
     for host, selection in document["hosts"].items():
         platform = PLATFORMS[host]
         if selection["default-target"] not in selection["targets"]:
             raise ValueError(f"Missing default target for {host}")
         assign(selection["toolchain" if bundled else "bin"], platform)
+        if shared_targets:
+            continue
         for target in selection["targets"]:
             resources = document["targets"][target]
             producer = "macos" if target == "aarch64-unknown-linux-ohos" else platform
