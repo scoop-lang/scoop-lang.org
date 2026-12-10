@@ -71,7 +71,7 @@ irm https://scoop-lang.org/install.ps1 | iex
 
 默认安装目录为 `~/.scoop`；`--home DIR` 或 `SCOOP_HOME` 可覆盖。`SCOOP_NO_MODIFY_PATH=1` 跳过持久化 PATH。`SCOOP_INSTALL_URL` 可指定 bootstrap 下载的安装器文件 URL，`SCOOP_DIST_SERVER` 指定安装器读取的发行镜像根。详细使用方式见 [快速开始页面](src/pages/docs/install.html)。
 
-打包仓库生成完整 TOML manifest，显式关联 每个 host 的 toolchain、每个 triple 的完整 target 与共享 tooling，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。先发布四个宿主的安装器到 `installers/0.4.0/`。组件归档按生产者上传到 R2 的 `<release-dir>/{shared,macos,linux,windows}/`。tooling 归档上传一份到 shared，所有宿主共用 macos 目录中的鸿蒙目标归档。随后发布索引：
+打包仓库生成完整 TOML manifest，显式关联每个 host 的 toolchain、每个 triple 的完整 target 与共享 tooling，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。先发布四个宿主的安装器到 `installers/0.4.0/`。新发行的宿主工具链放入 `<release-dir>/{macos,linux,windows}/` 对应目录，共享 tooling 放入 `<release-dir>/shared/`。每个目标只上传一次，包含鸿蒙在内的全部目标包放入 `<release-dir>/targets/`。早期按宿主分组的固定清单保留原路径。上传完成后发布索引。
 
 ```sh
 python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-09 --latest --dry-run

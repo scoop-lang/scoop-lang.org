@@ -153,11 +153,56 @@ class PublicationTests(unittest.TestCase):
         }
         result = publish.rewrite(manifest, "candidate", "https://release.example")
         for key in ids:
-            platform = "shared" if key == "tooling" else "windows"
+            platform = (
+                "targets"
+                if key.startswith("target-")
+                else "shared"
+                if key == "tooling"
+                else "windows"
+            )
             self.assertEqual(
                 result["archives"][key]["path"],
                 f"https://release.example/candidate/{platform}/{key}.tar.xz",
             )
+
+    def test_target_urls_are_independent_of_consumer_host(self):
+        mac = "aarch64-apple-darwin"
+        windows = "x86_64-pc-windows-gnullvm"
+        mingw = "x86_64-w64-windows-llvm-mingw-ucrt"
+        ohos = "aarch64-unknown-linux-ohos"
+        targets = [mac, mingw, ohos]
+        document = {
+            "schema": 3,
+            "version": "1",
+            "release": "1",
+            "tooling": "tools",
+            "hosts": {
+                mac: {"default-target": mac, "targets": targets, "toolchain": "mac"},
+                windows: {
+                    "default-target": mingw,
+                    "targets": [mingw, mac, ohos],
+                    "toolchain": "win",
+                },
+            },
+            "targets": {t: {"target": t} for t in targets},
+            "archives": {
+                c: {"path": c + ".tar.xz", "size": 10, "sha256": "a" * 64}
+                for c in [*targets, "tools", "mac", "win"]
+            },
+        }
+        urls = publish.rewrite(document, "1", "https://example.org")["archives"]
+        for c in targets:
+            self.assertEqual(
+                urls[c]["path"], f"https://example.org/1/targets/{c}.tar.xz"
+            )
+        self.assertIn("/macos/", urls["mac"]["path"])
+        self.assertIn("/windows/", urls["win"]["path"])
+        self.assertIn("/shared/", urls["tools"]["path"])
+        document["hosts"][mac]["targets"] = [mac, ohos]
+        document["hosts"][windows]["targets"] = [mingw, ohos]
+        legacy = publish.rewrite(document, "1", "https://example.org")["archives"]
+        self.assertIn("/macos/", legacy[ohos]["path"])
+        self.assertIn("/windows/", legacy[mingw]["path"])
 
     def test_fixed_manifest_is_immutable_and_latest_is_explicit(self):
         remote = self.root / "r2"
