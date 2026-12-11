@@ -4,7 +4,7 @@ import os
 import subprocess
 import unittest
 
-from support import ROOT, server, temporary
+from support import ROOT, installer_index, invalid_installers, server, temporary
 
 
 @unittest.skipIf(os.name == "nt", "POSIX shell bootstrap")
@@ -18,6 +18,7 @@ class InstallerTests(unittest.TestCase):
         manager = self.site / "manager"
         manager.write_text("""#!/bin/sh
 set -eu
+if [ "$1" = "--version" ]; then echo "scoop-install 1.7.3"; exit 0; fi
 mkdir -p "$SCOOP_HOME"
 printf '%s\\n' "$@" > "$SCOOP_HOME/arguments"
 [ "${TEST_INSTALL_FAIL:-0}" = 0 ] || exit 23
@@ -37,6 +38,7 @@ fi
         }
         for name in (
             "SCOOP_HOME",
+            "SCOOP_DIST_SERVER",
             "SCOOP_NO_MODIFY_PATH",
             "TEST_INSTALL_FAIL",
             "ZDOTDIR",
@@ -44,7 +46,7 @@ fi
         ):
             self.env.pop(name, None)
 
-    def install(self, *args, success=True):
+    def install(self, *args, status=0):
         result = subprocess.run(
             ["sh", str(ROOT / "install.sh"), *args],
             env=self.env,
@@ -52,9 +54,7 @@ fi
             text=True,
             check=False,
         )
-        self.assertEqual(
-            result.returncode, 0 if success else 23, result.stdout + result.stderr
-        )
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
         return result
 
     def test_default_bootstrap_and_idempotent_path(self):
@@ -71,6 +71,63 @@ fi
             )
         self.assertEqual(list((home / "tmp").iterdir()), [])
 
+    def test_installer_index_selects_native_host_independently_of_toolchain(self):
+        del self.env["SCOOP_INSTALL_URL"]
+        self.env["SCOOP_DIST_SERVER"] = self.url + "/mirror/"
+        mock = self.root / "commands"
+        mock.mkdir()
+        uname = mock / "uname"
+        self.env["PATH"] = str(mock) + os.pathsep + self.env["PATH"]
+        for system, machine, host in (
+            ("Darwin", "arm64", "aarch64-apple-darwin"),
+            ("Linux", "amd64", "x86_64-unknown-linux-gnu"),
+            ("Linux", "aarch64", "aarch64-unknown-linux-gnu"),
+        ):
+            with self.subTest(host=host):
+                uname.write_text(
+                    f'#!/bin/sh\ncase "$1" in -s) echo {system};; -m) echo {machine};; esac\n'
+                )
+                uname.chmod(0o755)
+                _, binary = installer_index(self.site, host, self.site / "manager")
+                self.requests.clear()
+                self.install("2.0.0", "--target", "cross-target")
+                self.assertEqual(
+                    self.requests,
+                    [
+                        ("GET", "/mirror/installers/latest.toml"),
+                        ("GET", "/" + binary.relative_to(self.site).as_posix()),
+                    ],
+                )
+                self.assertEqual(
+                    (self.user / ".scoop/arguments").read_text().splitlines(),
+                    ["toolchain", "install", "2.0.0", "--target", "cross-target"],
+                )
+
+    def test_index_and_download_errors_preserve_existing_install(self):
+        self.install()
+        home = self.user / ".scoop"
+        manager = home / "bin/scoop-install"
+        previous = manager.read_bytes()
+        (home / "arguments").unlink()
+        del self.env["SCOOP_INSTALL_URL"]
+        self.env["SCOOP_DIST_SERVER"] = self.url + "/unused"
+        host = (
+            "aarch64-apple-darwin"
+            if os.uname().sysname == "Darwin"
+            else os.uname().machine + "-unknown-linux-gnu"
+        )
+        for error, requests in invalid_installers(
+            self.site, host, self.site / "manager"
+        ):
+            with self.subTest(error=error):
+                self.requests.clear()
+                result = self.install("--dist-server", self.url + "/mirror", status=1)
+                self.assertIn(error, result.stderr.lower())
+                self.assertEqual(len(self.requests), requests)
+                self.assertEqual(manager.read_bytes(), previous)
+                self.assertFalse((home / "arguments").exists())
+                self.assertEqual(list((home / "tmp").iterdir()), [])
+
     def test_upgrade_replaces_old_manager_and_registers_the_shared_command(self):
         self.install()
         home = self.user / ".scoop"
@@ -80,7 +137,7 @@ fi
         download.write_bytes(previous + b"# newer installer\n")
 
         self.env["TEST_INSTALL_FAIL"] = "1"
-        self.install(success=False)
+        self.install(status=23)
         self.assertEqual(manager.read_bytes(), previous)
         del self.env["TEST_INSTALL_FAIL"]
 
@@ -139,7 +196,7 @@ fi
 
     def test_failure_preserves_exit_status_without_path_update(self):
         self.env["TEST_INSTALL_FAIL"] = "1"
-        result = self.install("--target", "target-one", success=False)
+        result = self.install("--target", "target-one", status=23)
         self.assertNotIn("Scoop is installed", result.stdout)
         self.assertFalse((self.user / ".bashrc").exists())
         self.assertEqual(list((self.user / ".scoop/tmp").iterdir()), [])
