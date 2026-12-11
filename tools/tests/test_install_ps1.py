@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import unittest
 
-from support import ROOT, server, temporary
+from support import ROOT, installer_index, invalid_installers, server, temporary
 
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
 if os.name == "nt":
@@ -55,6 +55,7 @@ class PowerShellInstallerTests(unittest.TestCase):
             "SCOOP_NO_MODIFY_PATH": "1",
         }
         self.env.pop("SCOOP_HOME", None)
+        self.env.pop("SCOOP_DIST_SERVER", None)
         self.env.pop("TEST_INSTALL_FAIL", None)
 
     def run_ps(self, command):
@@ -110,6 +111,45 @@ class PowerShellInstallerTests(unittest.TestCase):
         )
         self.assertEqual(list((home / "tmp").iterdir()), [])
         self.assertEqual(self.user_path(), before)
+
+    def test_index_selects_windows_installer_and_forwards_version(self):
+        del self.env["SCOOP_INSTALL_URL"]
+        self.env["SCOOP_DIST_SERVER"] = self.url + "/mirror/"
+        _, binary = installer_index(
+            self.site, "x86_64-pc-windows-gnullvm", self.fixture
+        )
+        result = self.install("2.0.0", "--target", "cross-target")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(
+            self.requests,
+            [
+                ("GET", "/install.ps1"),
+                ("GET", "/mirror/installers/latest.toml"),
+                ("GET", "/" + binary.relative_to(self.site).as_posix()),
+            ],
+        )
+        home = self.user / ".scoop"
+        self.assertEqual(
+            (home / "arguments").read_text(encoding="utf-8-sig").splitlines(),
+            ["toolchain", "install", "2.0.0", "--target", "cross-target"],
+        )
+        self.assertEqual(
+            (home / "bin/scoop-install.exe").read_bytes(), binary.read_bytes()
+        )
+
+    def test_index_and_download_errors_do_not_run_install(self):
+        del self.env["SCOOP_INSTALL_URL"]
+        self.env["SCOOP_DIST_SERVER"] = self.url + "/unused"
+        host = "x86_64-pc-windows-gnullvm"
+        for error, requests in invalid_installers(self.site, host, self.fixture):
+            with self.subTest(error=error):
+                self.requests.clear()
+                result = self.install("--dist-server=" + self.url + "/mirror")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(error, result.stderr.lower())
+                self.assertEqual(len(self.requests), 1 + requests)  # Plus install.ps1.
+                self.assertFalse((self.user / ".scoop/arguments").exists())
+                self.assertEqual(list((self.user / ".scoop/tmp").iterdir()), [])
 
     def test_pipe_and_user_path_deduplication(self):
         before = self.user_path()

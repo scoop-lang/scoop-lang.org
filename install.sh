@@ -18,21 +18,58 @@ scoop_add_path() {
     fi
 }
 
+# Read the schema 1 records emitted by scoop-install's installer_manifest.py.
+scoop_installer_info() {
+    LC_ALL=C awk -F '[[:space:]]*=[[:space:]]*' -v host="$scoop_host" '
+        BEGIN { wanted = "[installers.\"" host "\"]" }
+        { sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+$/, "") }
+        /^\[/ { section = $0; if (section == wanted) found++; next }
+        (section == "" && $1 ~ /^(schema|version)$/) ||
+        (section == wanted && $1 ~ /^(path|size|sha256)$/) {
+            if (NF != 2 || $1 in field) bad = 1
+            field[$1] = $2
+        }
+        END {
+            v = field["version"]
+            sha = field["sha256"]
+            if (bad || found != 1 || field["schema"] !~ /^1$/ ||
+                v !~ /^"[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?"$/ ||
+                field["size"] !~ /^[1-9][0-9]*$/ || length(sha) != 66 ||
+                sha !~ /^"[[:xdigit:]]+"$/) exit 1
+            v = substr(v, 2, length(v) - 2)
+            path = v "/scoop-install-" host
+            if (field["path"] != "\"" path "\"") exit 1
+            print v, path, field["size"], tolower(substr(sha, 2, 64))
+        }
+    ' "$1"
+}
+
+scoop_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256
+    else
+        scoop_error 'sha256sum or shasum is required'
+    fi
+}
+
 scoop_install() {
     scoop_install_root=${SCOOP_HOME:-${HOME:?HOME must be set}/.scoop}
-    scoop_next_home=false
+    scoop_server=${SCOOP_DIST_SERVER:-https://release.scoop-lang.org}
+    scoop_option=
     for scoop_arg do
-        if [ "$scoop_next_home" = true ]; then
-            scoop_install_root=$scoop_arg
-            scoop_next_home=false
-            continue
-        fi
+        case "$scoop_option" in
+            --home) scoop_install_root=$scoop_arg; scoop_option=; continue ;;
+            --dist-server) scoop_server=$scoop_arg; scoop_option=; continue ;;
+        esac
         case "$scoop_arg" in
-            --home) scoop_next_home=true ;;
+            --home|--dist-server) scoop_option=$scoop_arg ;;
             --home=*) scoop_install_root=${scoop_arg#--home=} ;;
+            --dist-server=*) scoop_server=${scoop_arg#--dist-server=} ;;
             -h|--help)
                 printf '%s\n' \
-                    'Usage: sh install.sh [VERSION] [--target TARGET] [--component NAME[,NAME...]] [--skip-docs] [--home DIR]' \
+                    'Usage: sh install.sh [VERSION] [--target TARGET] [--component NAME[,NAME...]] [--skip-docs] [--home DIR] [--dist-server URL]' \
                     'Bootstrap scoop-install and install a toolchain (latest and the native target by default).' \
                     'All arguments are passed to: scoop-install toolchain install' \
                     'Set SCOOP_NO_MODIFY_PATH=1 to leave shell configuration unchanged.'
@@ -40,7 +77,9 @@ scoop_install() {
                 ;;
         esac
     done
-    [ "$scoop_next_home" = false ] && [ -n "$scoop_install_root" ] || scoop_error '--home requires a directory'
+    [ -z "$scoop_option" ] || scoop_error "$scoop_option requires a value"
+    [ -n "$scoop_install_root" ] || scoop_error '--home requires a directory'
+    [ -n "$scoop_server" ] || scoop_error '--dist-server requires a URL'
     for scoop_command in curl mktemp; do
         command -v "$scoop_command" >/dev/null 2>&1 || scoop_error "$scoop_command is required"
     done
@@ -66,15 +105,36 @@ scoop_install() {
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    scoop_url=${SCOOP_INSTALL_URL:-https://release.scoop-lang.org/installers/0.4.0/scoop-install-$scoop_host}
+    scoop_manager=$scoop_download_dir/scoop-install
+    scoop_url=${SCOOP_INSTALL_URL:-}
+    if [ -z "$scoop_url" ]; then
+        scoop_base=${scoop_server%/}/installers
+        curl -fsSL --retry 3 "$scoop_base/latest.toml" -o "$scoop_download_dir/latest.toml"
+        scoop_info=$(scoop_installer_info "$scoop_download_dir/latest.toml") ||
+            scoop_error "invalid installers/latest.toml or missing installer for $scoop_host"
+        read -r scoop_version scoop_path scoop_size scoop_sha <<EOF
+$scoop_info
+EOF
+        scoop_url=$scoop_base/$scoop_path
+    fi
     printf 'Downloading scoop-install for %s...\n' "$scoop_host"
-    curl -fSL --retry 3 "$scoop_url" -o "$scoop_download_dir/scoop-install"
-    chmod +x "$scoop_download_dir/scoop-install"
-    SCOOP_HOME=$scoop_install_root "$scoop_download_dir/scoop-install" toolchain install "$@"
+    curl -fSL --retry 3 "$scoop_url" -o "$scoop_manager"
+    if [ -z "${SCOOP_INSTALL_URL:-}" ]; then
+        [ "$(wc -c < "$scoop_manager")" -eq "$scoop_size" ] || scoop_error 'installer size mismatch'
+        scoop_hash=$(scoop_sha256 < "$scoop_manager")
+        [ "${scoop_hash%% *}" = "$scoop_sha" ] || scoop_error 'installer SHA-256 mismatch'
+    fi
+    chmod +x "$scoop_manager"
+    if [ -z "${SCOOP_INSTALL_URL:-}" ]; then
+        scoop_reported=$("$scoop_manager" --version) || scoop_error 'could not run the installer'
+        [ "$scoop_reported" = "scoop-install $scoop_version" ] ||
+            scoop_error 'installer version mismatch'
+    fi
+    SCOOP_HOME=$scoop_install_root "$scoop_manager" toolchain install "$@"
 
     scoop_bin=$scoop_install_root/bin
     # The installer only seeds bin/scoop-install on the first install.
-    mv -f "$scoop_download_dir/scoop-install" "$scoop_bin/scoop-install"
+    mv -f "$scoop_manager" "$scoop_bin/scoop-install"
     mkdir -p "$scoop_install_root/commands"
     scoop_install_command=$scoop_install_root/commands/scoop-install
     if [ ! -e "$scoop_install_command" ] && [ ! -L "$scoop_install_command" ]; then

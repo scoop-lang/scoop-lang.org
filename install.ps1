@@ -3,6 +3,39 @@
 #   & ([scriptblock]::Create((irm https://scoop-lang.org/install.ps1))) --target x86_64-w64-windows-llvm-mingw-ucrt
 # Keep this file ASCII-only for Windows PowerShell 5.1.
 
+# Read the schema 1 records emitted by scoop-install's installer_manifest.py.
+function Read-ScoopInstallerInfo([string]$Manifest) {
+    $header = @{}
+    $table = $header
+    $entry = $null
+    foreach ($line in [IO.File]::ReadLines($Manifest)) {
+        $text = ($line -replace '#.*$', '').Trim()
+        if ($text.StartsWith('[')) {
+            $table = $null
+            if ($text -ceq '[installers."x86_64-pc-windows-gnullvm"]') {
+                if ($null -ne $entry) { throw 'Duplicate Windows installer entry' }
+                $entry = @{}
+                $table = $entry
+            }
+        } elseif ($null -ne $table -and (
+            $text -cmatch '^(schema|size)\s*=\s*([0-9]+)$' -or
+            $text -cmatch '^(version|path|sha256)\s*=\s*"([^"]+)"$'
+        )) {
+            $table.Add($Matches[1], $Matches[2])
+        }
+    }
+    if ($header.schema -cne '1' -or
+        $header.version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$' -or
+        $null -eq $entry -or
+        $entry.path -cne "$($header.version)/scoop-install-x86_64-pc-windows-gnullvm.exe" -or
+        $entry.size -notmatch '^[1-9][0-9]*$' -or
+        $entry.sha256 -notmatch '^[0-9a-f]{64}$') {
+        throw 'Invalid installers/latest.toml or missing installer for Windows x64'
+    }
+    $entry.version = $header.version
+    return $entry
+}
+
 function Install-ScoopToolchain {
     param([string[]]$InstallArgs)
     $ErrorActionPreference = 'Stop'
@@ -19,6 +52,8 @@ function Install-ScoopToolchain {
         if (-not $env:USERPROFILE) { throw 'USERPROFILE must be set' }
         $scoopInstallRoot = Join-Path $env:USERPROFILE '.scoop'
     }
+    $scoopServer = $env:SCOOP_DIST_SERVER
+    if (-not $scoopServer) { $scoopServer = 'https://release.scoop-lang.org' }
     for ($i = 0; $i -lt $InstallArgs.Count; $i++) {
         $item = $InstallArgs[$i]
         if ($item -eq '--home') {
@@ -26,8 +61,13 @@ function Install-ScoopToolchain {
             $scoopInstallRoot = $InstallArgs[$i]
         } elseif ($item.StartsWith('--home=')) {
             $scoopInstallRoot = $item.Substring(7)
+        } elseif ($item -eq '--dist-server') {
+            if (++$i -ge $InstallArgs.Count) { throw '--dist-server requires a URL' }
+            $scoopServer = $InstallArgs[$i]
+        } elseif ($item.StartsWith('--dist-server=')) {
+            $scoopServer = $item.Substring('--dist-server='.Length)
         } elseif ($item -in '--help', '-h') {
-            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component tooling] [--skip-docs] [--home DIR]'
+            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component tooling] [--skip-docs] [--home DIR] [--dist-server URL]'
             Write-Host 'All arguments are passed to scoop-install toolchain install.'
             Write-Host 'Set SCOOP_NO_MODIFY_PATH=1 to leave the user PATH unchanged.'
             return 0
@@ -39,16 +79,39 @@ function Install-ScoopToolchain {
         # Let Windows negotiate current TLS versions, including TLS 1.3.
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::SystemDefault
     }
-    $scoopUrl = $env:SCOOP_INSTALL_URL
-    if (-not $scoopUrl) {
-        $scoopUrl = 'https://release.scoop-lang.org/installers/0.4.0/scoop-install-x86_64-pc-windows-gnullvm.exe'
-    }
+    if (-not $scoopServer) { throw '--dist-server requires a URL' }
     $scoopDownloadDir = Join-Path $scoopInstallRoot ('tmp\bootstrap.' + [IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory -Force -Path $scoopDownloadDir | Out-Null
     try {
         $scoopManager = Join-Path $scoopDownloadDir 'scoop-install.exe'
+        $scoopUrl = $env:SCOOP_INSTALL_URL
+        $scoopInfo = $null
+        if (-not $scoopUrl) {
+            $base = $scoopServer.TrimEnd('/') + '/installers'
+            $manifest = Join-Path $scoopDownloadDir 'latest.toml'
+            Get-ScoopFile "$base/latest.toml" $manifest
+            $scoopInfo = Read-ScoopInstallerInfo $manifest
+            $scoopUrl = "$base/$($scoopInfo.path)"
+        }
         Write-Host 'Downloading scoop-install for Windows x64...'
         Get-ScoopFile $scoopUrl $scoopManager
+        if ($scoopInfo) {
+            if ((Get-Item -LiteralPath $scoopManager).Length -ne [long]$scoopInfo.size) {
+                throw 'Installer size mismatch'
+            }
+            $sha256 = [Security.Cryptography.SHA256]::Create()
+            try {
+                $bytes = $sha256.ComputeHash([IO.File]::ReadAllBytes($scoopManager))
+                $digest = [BitConverter]::ToString($bytes).Replace('-', '')
+            } finally {
+                $sha256.Dispose()
+            }
+            if ($digest -ne $scoopInfo.sha256) { throw 'Installer SHA-256 mismatch' }
+            $reported = [string](& $scoopManager --version)
+            if ($LASTEXITCODE -ne 0 -or $reported -cne "scoop-install $($scoopInfo.version)") {
+                throw 'Installer version mismatch'
+            }
+        }
         & $scoopManager toolchain install @InstallArgs | Out-Host
         if ($LASTEXITCODE -ne 0) { return $LASTEXITCODE }
         $scoopBin = Join-Path $scoopInstallRoot 'bin'

@@ -17,7 +17,7 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
   在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码；`examples/` 中找不到时再查找 `guides/examples/`（首页与库 Cone 一览的 UI 示例来自那里）。
 - `assets/` — 样式、Scoop 语法高亮与页面脚本、logo。
 - `tools/build.py` — 生成官网页面并调用 Jekyll，统一输出到 `dist/`。
-- `install.sh` — macOS Apple Silicon／Linux x86-64 安装脚本，构建时原样复制到 `dist/install.sh`。
+- `install.sh` — macOS Apple Silicon／Linux x86-64 和 ARM64 安装脚本，构建时原样复制到 `dist/install.sh`。
 - `install.ps1` — Windows x64 PowerShell 安装脚本，构建时原样复制到 `dist/install.ps1`。
 - `tools/publish_release_index.sh` — 发布打包生成的 manifest 与显式 latest 指针。
 - `tools/tests/test_install.py` — 用本地 HTTP 服务和隔离用户目录验证 bootstrap 参数、PATH 配置与失败退出。
@@ -57,11 +57,13 @@ API 文档由工具链的 post-install 调用 `scoop doc` 生成，位于 `~/.sc
 
 官网脚本只探测宿主、下载独立的 [scoop-install](https://github.com/scoop-lang/scoop-install)，并把参数传给 `scoop-install toolchain install`。组件选择、版本管理和文档生成由安装器负责。
 
-本版 bootstrap 固定下载 `https://release.scoop-lang.org/installers/0.4.0/` 下的宿主安装器，同目录提供 `SHA256SUMS`。重新运行引导脚本会更新安装目录 `bin` 中的管理器。安装器版本与工具链版本独立。默认工具链通过 `https://release.scoop-lang.org/latest.toml` 选择，当前为 `0.0.0-dev.20261209`。
+引导脚本从 [`installers/latest.toml`](https://release.scoop-lang.org/installers/latest.toml) 读取本机宿主的安装器路径、文件大小和 SHA-256，校验下载内容和安装器报告的版本后再执行安装。索引缺少本机宿主、下载失败或校验不符时，脚本退出并保留已有安装器。安装成功后，脚本更新管理目录下的 `bin/scoop-install`。
+
+安装器和工具链独立发布。省略工具链版本时，`scoop-install` 通过根目录的 [`latest.toml`](https://release.scoop-lang.org/latest.toml) 选择工具链，当前为 `0.1.0-alpha.1`。指定工具链版本不会固定安装器版本。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.0.0-dev.20261209 --target x86_64-unknown-linux-musl
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.1.0-alpha.1 --target x86_64-unknown-linux-musl
 ```
 
 ```powershell
@@ -69,27 +71,27 @@ irm https://scoop-lang.org/install.ps1 | iex
 & ([scriptblock]::Create((irm https://scoop-lang.org/install.ps1))) --target x86_64-w64-windows-llvm-mingw-ucrt
 ```
 
-默认安装目录为 `~/.scoop`；`--home DIR` 或 `SCOOP_HOME` 可覆盖。`SCOOP_NO_MODIFY_PATH=1` 跳过持久化 PATH。`SCOOP_INSTALL_URL` 可指定 bootstrap 下载的安装器文件 URL，`SCOOP_DIST_SERVER` 指定安装器读取的发行镜像根。详细使用方式见 [快速开始页面](src/pages/docs/install.html)。
+默认安装目录为 `~/.scoop`；`--home DIR` 或 `SCOOP_HOME` 可覆盖。`SCOOP_NO_MODIFY_PATH=1` 跳过持久化 PATH。`SCOOP_DIST_SERVER` 或 `--dist-server URL` 指定安装器和工具链共用的镜像根，命令行优先。直接设置 `SCOOP_INSTALL_URL` 时，脚本按指定 URL 下载安装器，跳过安装器索引及其校验，仅用于可信的自定义安装器。详细使用方式见 [快速开始页面](src/pages/docs/install.html)。
 
-打包仓库生成完整 TOML manifest，显式关联每个 host 的 toolchain、每个 triple 的完整 target 与共享 tooling，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。先发布四个宿主的安装器到 `installers/0.4.0/`。新发行的宿主工具链放入 `<release-dir>/{macos,linux,windows}/` 对应目录，共享 tooling 放入 `<release-dir>/shared/`。每个目标只上传一次，包含鸿蒙在内的全部目标包放入 `<release-dir>/targets/`。早期按宿主分组的固定清单保留原路径。上传完成后发布索引。
+打包仓库生成完整 TOML manifest，显式关联每个 host 的 toolchain、每个 triple 的完整 target 与共享 tooling，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。新发行的宿主工具链放入 `<release-dir>/{macos,linux,windows}/` 对应目录，共享 tooling 放入 `<release-dir>/shared/`。每个目标只上传一次，包含鸿蒙在内的全部目标包放入 `<release-dir>/targets/`。早期按宿主分组的固定清单保留原路径。上传完成后发布索引。
 
 ```sh
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-09 --latest --dry-run
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 2026-12-09 --latest
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 0.1.0-alpha.1 --latest --dry-run
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 0.1.0-alpha.1 --latest
 ```
 
 需要 Python 3.11+。`tools/publish_release_index.sh` 是同一命令的 shell 入口。脚本按 manifest 中的关系改写归档 URL，不扫描 bucket 或从文件名推断组件；不会代为上传归档。固定入口为 `versions/<version>.toml`，只有显式 `--latest` 才更新 `latest.toml`。固定索引使用条件写入：内容相同可以重试，版本已指向其他构建时拒绝覆盖，并保留 latest。重打包必须使用新版本。
 
-`--dry-run` 只在 `tmp/release-index/` 生成结果，不读取凭据、不访问网络。实际发布沿用 `SCOOP_RELEASE_R2_KEY_ID`、`SCOOP_RELEASE_R2_SECRET`、`SCOOP_RELEASE_R2_ENDPOINT`，bucket 默认为 `scoop-releases`，公开域名为 `release.scoop-lang.org`。正式发布顺序为组件归档与安装器、固定 manifest、latest，最后更新官网 bootstrap 的安装器版本。安装器放在 `installers/<installer-version>/`，按宿主命名并提供 `SHA256SUMS`；已发布版本使用固定路径，后续构建另选版本。
+`--dry-run` 只在 `tmp/release-index/` 生成结果，不读取凭据、不访问网络。实际发布沿用 `SCOOP_RELEASE_R2_KEY_ID`、`SCOOP_RELEASE_R2_SECRET`、`SCOOP_RELEASE_R2_ENDPOINT`，bucket 默认为 `scoop-releases`，公开域名为 `release.scoop-lang.org`。工具链先上传组件归档，再发布固定 manifest，最后更新根目录的 `latest.toml`。安装器的发布流程先将各宿主二进制和 `SHA256SUMS` 放在 `installers/<installer-version>/`，再为稳定版更新 `installers/latest.toml`。后续安装器升级无需改动官网脚本。
 
-本次发布共 42 个工具链组件，覆盖 3 个宿主、10 个 target；固定索引为 [`versions/0.0.0-dev.20261209.toml`](https://release.scoop-lang.org/versions/0.0.0-dev.20261209.toml)，归档位于 `2026-12-09/` 下。
+本次发布共 17 个工具链组件，覆盖 4 个宿主、12 个 target。固定索引为 [`versions/0.1.0-alpha.1.toml`](https://release.scoop-lang.org/versions/0.1.0-alpha.1.toml)，归档位于 `0.1.0-alpha.1/` 下。
 
 ```sh
 sh -n install.sh tools/publish_release_index.sh
 python3 -m unittest discover -s tools/tests -v
 ```
 
-测试使用仓库 `tmp/`、隔离用户目录、真实 curl／PowerShell 和本地 HTTP 服务，覆盖 bootstrap 参数、PATH、失败退出与发布索引；不下载真实工具链。安装器自己的组件与代理验收位于独立仓库，最终真实发行验收在 Scoop 仓库记录。Windows 测试保存并恢复测试涉及的用户 PATH。
+测试使用仓库 `tmp/`、隔离用户目录、真实 curl／PowerShell 和本地 HTTP 服务，覆盖安装器索引、下载校验、参数转发、PATH、失败退出与发布索引；不下载真实工具链。安装器自己的组件与代理验收位于独立仓库，最终真实发行验收在 Scoop 仓库记录。Windows 测试保存并恢复测试涉及的用户 PATH。
 
 指南入口为 `http://localhost:8000/guides/index.html`。单独修改指南时，可以在完成一次完整构建后运行 `bundle exec jekyll build`，或用 `bundle exec jekyll build --watch` 持续更新 `dist/guides/`；保留上述 HTTP 服务即可预览。Jekyll 单独构建只输出指南，官网页面、共享 assets 和 API 仍由 `tools/build.py` 准备。
 
