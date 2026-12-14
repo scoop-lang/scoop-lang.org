@@ -1,0 +1,35 @@
+import scoop.collections.*
+
+enum Status {
+    OnTime,
+    Delayed(Int),
+    Cancelled
+}
+
+struct Train(val city: String, val status: Status)
+
+fun Train.label(): String {
+    val note = when (status) {
+        case OnTime -> "准点"
+        case Delayed(val minutes) -> f"晚点 ${minutes} 分钟"
+        case Cancelled -> "停运"
+    }
+    return f"${city} · ${note}"
+}
+
+fun main(args: Array<String>) {
+    val board = LinkedHashMap<String, Train>()
+    board["G12"] = Train("杭州", Status.OnTime)
+    board["D38"] = Train("苏州", Status.Delayed(8))
+    board["K56"] = Train("宁波", Status.Cancelled)
+
+    if (args.size == 1L) {
+        println("请输入车次，例如 D38 K56 X99")
+        return
+    }
+    for (i in 1L until args.size) {
+        val code = args[i]
+        val text = board[code]?.label() ?: "查无此车"
+        println(f"${code}  ${text}")
+    }
+}

@@ -81,7 +81,7 @@ scoop pm add scoop:scoop.json --version 0.1.0</code></pre>
 <pre><code class="language-sh">scoop run . --release</code></pre>
 
 <h3 id="dependency-sources">版本与依赖来源</h3>
-<p>每个 Cone 都有完整的 <code>group:name:version</code> 坐标。项目默认只依赖 <code>scoop.core</code>。要使用其他库，请在 <code>[dependencies]</code> 或 <code>[test-dependencies]</code> 里声明，详见<a href="../reference/stdlib.html">系统库与常用库</a>。</p>
+<p>每个 Cone 都有完整的 <code>group:name:version</code> 坐标。项目默认只依赖 <code>scoop.core</code>。要使用其他库，请在 <code>[dependencies]</code> 或 <code>[test-dependencies]</code> 里声明，详见<a href="../reference/stdlib.html">按任务选择常用库</a>。</p>
 <p><code>"1.4.0"</code> 和 <code>"^1.4.0"</code> 都表示 <code>&gt;=1.4.0, &lt;2.0.0</code>；<code>"=1.4.0"</code> 才是精确版本。<code>~1.4.2</code> 和比较项交集也可使用；<code>0.x</code> 的兼容范围按首个非零版本段收窄。不能写 <code>latest</code>、通配符或省略版本段。</p>
 <p>在 <code>[dependencies]</code> 中还可以按实际来源加入以下条目；示例目录、仓库和 registry 地址须替换成自己的输入：</p>
 <pre><code class="language-toml">"dev.example:util" = { version = "0.2.0", path = "../util" }
@@ -233,10 +233,8 @@ $ code --install-extension /path/to/toolchain/tooling/scoop-language-support-*.v
 
 <h2 id="next">下一步</h2>
 <ul>
+  <li>在<a href="tour.html">语言导览</a>中查询列车状态，或跟随<a href="../guides/language-basics.html">语言基础</a>编写文本统计程序。</li>
+  <li>查具体写法时，按关键字或运算符检索<a href="../reference/index.html">参考文档</a>。熟悉 Kotlin 的读者也可以查看<a href="kotlin.html">语法差异</a>。</li>
+  <li>从<a href="../reference/stdlib.html">常用库</a>挑选项目需要的依赖，或用 <code>scoop example --list</code> 查找随工具链安装的示例。</li>
   <li>阅读<a href="https://book.scoop-lang.org/programming/">《Scoop 程序设计》</a>，从值类型和模式匹配深入到并发与原生互操作。</li>
-  <li><a href="../guides/language-basics.html">语言基础</a>：从单文件开始完成文本统计程序；</li>
-  <li><a href="tour.html">语言导览</a>：系统了解 Scoop 的语法和类型系统；</li>
-  <li><a href="kotlin.html">对比 Kotlin</a>：如果你熟悉 Kotlin，这里列出了所有需要注意的差异；</li>
-  <li><a href="../reference/index.html">参考文档</a>：查阅完整的语言参考、核心库与可在项目中声明的<a href="../reference/stdlib.html">库 Cone</a>；</li>
-  <li><code>scoop example --list</code> 列出离线主题；示例及其文件位于 <code>&lt;toolchain-root&gt;/share/scoop/examples/</code>。</li>
 </ul>

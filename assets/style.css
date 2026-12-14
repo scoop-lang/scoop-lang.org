@@ -281,6 +281,55 @@ pre code { background: none; border: 0; padding: 0; font-size: inherit; color: i
 .docs article h2 a.anchor, .docs article h3 a.anchor { color: var(--fg-mute); margin-left: 8px; opacity: 0; font-weight: 400; }
 .docs article h2:hover a.anchor, .docs article h3:hover a.anchor { opacity: 1; text-decoration: none; }
 .docs article li { margin: 4px 0; }
+.docs .intro + h2:is(#basics, #usage), .docs .intro + .rule-filter + section h2 {
+  margin-top: 0; border-top: 0; padding-top: 0;
+}
+.docs article .intro + .rule-filter { margin: -8px 0 30px; }
+.rule-index { display: inline-block; margin-bottom: 18px; font-weight: 600; }
+.rule-filter:not([hidden]) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: 0 12px; font-size: 14px;
+}
+.rule-filter label { font-weight: 600; }
+.rule-filter input {
+  background: var(--bg-card); color: var(--fg); font: 16px var(--font);
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; min-width: 0;
+}
+.rule-filter input:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.rule-filter input::-webkit-search-cancel-button { display: none; }
+.rule-filter input:has(+ button[hidden]) { grid-column: span 2; }
+.rule-filter button { border: 0; background: none; font: inherit; color: var(--accent-2); cursor: pointer; }
+.rule-filter [role="status"] { grid-column: 1 / -1; color: var(--fg-soft); }
+.rule-filter [role="status"]:not(:empty) { margin-top: 10px; }
+.section-matches:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.section-matches strong { flex-basis: 100%; }
+.section-matches a { font-size: 15px; }
+.rules, .decisions { margin: 12px 0 24px; }
+.rules > div:not([hidden]), .decisions {
+  display: grid; grid-template-columns: minmax(150px, 26%) minmax(0, 1fr); gap: 0 24px;
+}
+.rules > div:not([hidden]) { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.rules dt, .decisions dt { font-weight: 600; }
+.rules dt a { color: var(--fg); }
+.rules dt a:hover { color: var(--accent-2); }
+.rules dd, .decisions dd { margin: 0; color: var(--fg-soft); }
+.decisions dt, .decisions dd { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.recipe { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); margin: 18px 0; }
+.recipe > summary { padding: 14px 18px; font-weight: 600; color: var(--accent-2); cursor: pointer; }
+.recipe[open] { padding: 0 18px 4px; }
+.recipe[open] > summary { margin-inline: -18px; border-bottom: 1px solid var(--line); }
+.docs article .recipe pre, .docs article .recipe .output { white-space: pre-wrap; overflow-wrap: anywhere; }
+article pre:has(+ .output) { margin-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+article pre + .output { margin-top: 0; }
+@media (max-width: 680px) {
+  .rules > div:not([hidden]), .decisions { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .decisions dt { border: 0; padding-bottom: 0; }
+  .decisions dd { padding-top: 0; }
+  .rule-filter:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto; }
+  .rule-filter label { grid-column: 1 / -1; margin-bottom: 6px; }
+  .rule-filter input { padding: 10px; }
+  .rule-filter input::placeholder { font-size: 13px; }
+}
 .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line); }
 .pager a { display: block; max-width: 48%; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--fg); }
 .pager a:hover { border-color: var(--accent); text-decoration: none; }

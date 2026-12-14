@@ -1,6 +1,6 @@
 <!-- title: 泛型; nav: reference; layout: reference; description: Scoop 泛型：单态化、类型参数与显式类型实参、不变性、上界与 where 子句、value/ref 约束、泛型方法的限制、负向约束、companion 约束与成员要求。 -->
 <h1>泛型</h1>
-<p class="intro">函数、class、struct、enum、interface 与类型别名都可以声明类型参数。Scoop 的泛型采用<strong>单态化</strong>：每组具体的类型实参生成一份专门的代码，没有类型擦除。所有类型参数都是<strong>不变</strong>的，没有 <code>in</code>/<code>out</code> 型变和 <code>*</code> 投影。</p>
+<p class="intro">类型参数能接受哪些实参，由<a href="#bounds">上界</a>和<a href="#advanced-constraints">其他约束</a>共同决定。泛型参数具有<a href="#invariance">不变性</a>，两个元素类型的继承关系不会自动延伸到相应的容器类型。</p>
 
 <h2 id="declaring">声明与使用</h2>
 <pre><code class="language-scoop">struct Pair&lt;A, B&gt;(val first: A, val second: B)

@@ -1,114 +1,110 @@
-<!-- title: 系统库与常用库; nav: libraries; layout: reference; description: 查找 Scoop 系统库和官方 registry 中的常用库。用 Cone.toml 添加依赖，运行 JSON、数据库、异步 I/O、HTTP 和命令行示例。 -->
-<h1>系统库与常用库</h1>
-<p class="intro">工具链为每个目标提供四个系统库。要读写 JSON、访问 SQLite 或启动 HTTP 服务，可以在项目里添加相应的库。点击库名可以查看使用说明。<a href="https://registry.scoop-lang.org/index.html">官方 registry</a> 列出了版本、支持的目标和依赖写法。</p>
+<!-- title: 常用库; nav: libraries; layout: docs; description: 为 Scoop 项目选择直接依赖。按读写配置、查询 SQLite、收发 HTTP、解析参数等任务查看库的分工、项目清单和可运行示例。 -->
+<h1>常用库</h1>
+<p class="intro">按任务选库。点击库名阅读说明，展开示例查看项目清单和源码。</p>
 
-<h2 id="usage">在项目中添加库</h2>
-<p>以 <code>scoop.json</code> 为例，在项目目录里运行下面的命令。第一条把依赖写入 <code>Cone.toml</code>，第二条解析版本、下载所需的包并写入 <code>Cone.lock</code>。</p>
-<pre><code class="language-sh">scoop pm add scoop:scoop.json --version 0.1.0
-scoop pm resolve</code></pre>
-<p>也可以直接编辑 <code>Cone.toml</code>。例如，下面的项目同时用到了标准库、JSON 和 TOML。<code>0.1.0</code> 允许兼容的补丁更新，要固定到这一版可以写 <code>=0.1.0</code>。</p>
-<div class="codeblock"><div class="filename">Cone.toml</div><pre><code class="language-toml">[dependencies]
-"scoop:scoop.std" = "0.1.0"
-"scoop:scoop.json" = "0.1.0"
-"scoop:scoop.toml" = "0.1.0"</code></pre></div>
-<p>每个库都以 <code>group:name</code> 标识，源文件再用 <code>import</code> 引入需要的名称。普通构建会按需解析依赖，可以省略手动执行的 <code>scoop pm resolve</code>。详见<a href="modules.html#manifest">清单与版本规则</a>。</p>
-<div class="callout"><strong>怎样运行本页的示例</strong><p>单文件示例按文件名保存，用 <code>scoop run 文件名.scoop --release</code> 运行。带有可展开清单的示例是独立项目，请将 <code>Cone.toml</code> 和 <code>src/main.scoop</code> 保存到同一项目的对应位置，在项目根目录执行 <code>scoop run . --release</code>。</p></div>
+<h2 id="usage">哪些库要写进清单</h2>
+<p>在 <code>Cone.toml</code> 中声明代码直接使用的库。比如<a href="#net">问候服务</a>用 <code>scoop.asyncio</code> 启动事件循环，用 <code>scoop.http.server</code> 处理请求。这两个库就够了。服务端库提供了 <code>json()</code>，可以直接把结构体作为 JSON 发回客户端。</p>
+<p>如果程序还需要从本地文件中解析 JSON，就要再<a href="../docs/install.html#manifest">给项目添加 <code>scoop.json</code></a>。这些库依赖的其他包由包管理器自动解析。</p>
+<div class="callout"><strong>运行本页示例</strong><p>为每个示例单独建一个目录，按路径保存 <code>Cone.toml</code> 和 <code>src/main.scoop</code>，在项目根目录运行 <code>scoop run . --release</code>。带参数的示例会给出完整命令。Windows 上使用 <code>sco</code>。</p></div>
 
-<h2 id="core">四个系统库</h2>
-<p>项目自动依赖 <code>scoop.core</code>，其余系统库需在清单中声明。单文件模式默认依赖 <code>scoop.core</code> 和 <code>scoop.std</code>，文件头的 <code>//! dep:</code> 只能引用已有的预编译库。完整签名见<a href="../api/index.html">系统库 API 文档</a>。</p>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="core.html"><code>scoop.core</code></a></td><td>基本类型、字符串、数组、<code>Option</code>、异常、资源管理、协程原语与 C 互操作。</td></tr>
-  <tr><td><code>scoop.std</code></td><td>集合、排序、文本、字节、Base64、日期时间、随机数和 UUID。下例使用其中的 <code>scoop.collections</code> 包。</td></tr>
-  <tr><td><code>scoop.platform</code></td><td>文件和目录、环境变量、进程、线程、网络、系统时钟与随机源。部分能力取决于目标平台。</td></tr>
-  <tr><td><a href="testing.html"><code>scoop.test</code></a></td><td>测试声明、断言、异常检查和测试前后执行的钩子。通常写在 <code>[test-dependencies]</code> 中。</td></tr>
-</table></div>
-{{example collections}}
+<h2 id="core">先看系统库能做什么</h2>
+<dl class="decisions">
+  <dt>保存一组值</dt>
+  <dd><a href="core.html#collections"><code>scoop.core</code></a> 里的 <code>Array</code> 和 <code>ArrayList</code> 可以直接用。按键查找、去重或排序时，给项目加上 <code>scoop.std</code>，从 <code>scoop.collections</code> 导入需要的类型和函数。</dd>
+  <dt>读文件或启动进程</dt>
+  <dd>顺序读取本地文件、获取环境变量或启动子进程，用 <code>scoop.platform</code>。要在等待 I/O 时处理其他工作，接着看<a href="#platform">异步任务</a>。</dd>
+  <dt>写测试</dt>
+  <dd>在 <code>[test-dependencies]</code> 声明 <a href="testing.html#setup"><code>scoop.test</code></a>。用 <code>scoop new</code> 创建的默认项目已经有这项配置。</dd>
+</dl>
+<p>这四个库随目标包安装。项目自动依赖 <code>scoop.core</code>，其余按需声明。具体类型、函数和重载见<a href="../api/index.html">系统库 API</a>。</p>
 
-<h2 id="data">数据、文本与编码</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.json"><code>scoop.json</code></a></td><td>解析与生成 JSON 文本，访问不可变值树，或按类型读写对象。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.toml"><code>scoop.toml</code></a></td><td>读写 TOML 1.1，在修改配置时保留注释。可与 JSON 共用同一套编解码方法。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.regex"><code>scoop.regex</code></a></td><td>用正则表达式匹配、查找、捕获、分割和替换 UTF-8 文本。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.charset"><code>scoop.charset</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.text.backend"><code>scoop.text.backend</code></a></td><td>字符集转换、Unicode 规范化、大小写转换、字素与单词分段。共享的 Unicode 算法位于 <code>scoop.text.backend</code>。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.compression"><code>scoop.compression</code></a></td><td>在内存或流中压缩和解压 gzip、zlib、DEFLATE、Brotli 与 zstd 数据。</td></tr>
-</table></div>
-<p>下面的程序让 <code>scoop.codec</code> 生成 <code>User</code> 的<a href="annotations.html#codecs">编解码方法</a>。写出时省略值为 <code>None</code> 的可选备注，读回时使用字段的默认值。</p>
-{{example json}}
+<h2 id="data">读写配置与文本</h2>
+<dl class="decisions">
+  <dt>接收接口数据</dt>
+  <dd>字段固定时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.json"><code>scoop.json</code></a> 把 JSON 解码为结构体。只关心一两个字段、其余结构不固定时，直接访问 JSON 值树。<a href="../docs/install.html#manifest">运行结构体读写示例</a></dd>
+  <dt>改配置并保留注释</dt>
+  <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.toml"><code>scoop.toml</code></a> 打开配置文档，修改指定的值再写回。只需要加载配置时，可以让 JSON 和 TOML 共用一份类型定义及<a href="annotations.html#codecs">编解码方法</a>。</dd>
+  <dt>处理压缩和编码</dt>
+  <dd>收到压缩过的旧编码文本时，先用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.compression"><code>scoop.compression</code></a> 解压字节，再用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.charset"><code>scoop.charset</code></a> 按原字符集解码。需要直接查询 Unicode 属性或做规范化的库，可复用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.text.backend"><code>scoop.text.backend</code></a>。</dd>
+  <dt>提取有规律的片段</dt>
+  <dd>按固定分隔符切开文本，可以用标准库里的 <code>scoop.text</code>。需要捕获组或按模式替换时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.regex"><code>scoop.regex</code></a>。</dd>
+</dl>
+<details class="recipe">
+  <summary>用正则表达式提取一行中的键值对</summary>
+  <p>对 <code>name=Scoop;target=native</code> 逐个查找匹配，再用完整匹配判断输入是否符合日期格式。</p>
+  {{example regex}}
+</details>
 
-<h2 id="database">数据库与 SQLite</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db"><code>scoop.db</code></a></td><td>连接、异步结果流，以及数据行与 Scoop 类型之间的转换。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sql"><code>scoop.db.sql</code></a></td><td>SQL 会话、参数绑定、预编译语句和事务。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite"><code>scoop.db.sqlite</code></a></td><td>SQLite 驱动，支持内存库和文件数据库。构建时编译随包提供的 SQLite 源码。</td></tr>
-</table></div>
-<p>从 <code>0.1.0-alpha.2</code> 起，工具链提供数据库行映射生成器。这个示例把 <code>id</code> 映射到 <code>user_id</code> 列，在内存中完成一次写入和读回，无需连接数据库。</p>
-{{example rows}}
-<p>完整的<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite/examples/records">SQLite 示例</a>演示了如何建表、在事务中写入记录，再逐行读取查询结果。</p>
+<h2 id="database">查询 SQLite</h2>
+<p>把数据放进 SQLite 时，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite"><code>scoop.db.sqlite</code></a> 负责打开数据库，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sql"><code>scoop.db.sql</code></a> 提供预编译语句和事务，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db"><code>scoop.db</code></a> 把结果中的列映射到结构体。示例用 <code>scoop.asyncio</code> 驱动异步查询。</p>
+<details class="recipe" id="sqlite-example">
+  <summary>在内存中统计未完成的任务</summary>
+  <p>三项任务的完成标记分别是 <code>0</code>、<code>1</code>、<code>0</code>。查询只统计标记为 0 的行，给结果列取名 <code>total</code>，与结构体的字段名对应。运行前无需准备数据库文件。</p>
+  {{example sqlite}}
+  <p>这里的 <code>count(*)</code> 没有分组，即使没有匹配的任务也会返回一行。换成普通查询时，要处理 <code>records.next()</code> 返回 <code>None</code> 的情况。</p>
+</details>
+<p>要把对象写回数据库，可以跟着<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite/examples/records">事务与参数绑定示例</a>建表、插入记录，再按列名读回。</p>
 
-<h2 id="documents">文档与模板</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.markdown"><code>scoop.markdown</code></a></td><td>解析、编辑和生成 Markdown，追踪文本在源码中的位置，导入或输出 HTML。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.handlebars"><code>scoop.handlebars</code></a></td><td>编译 Handlebars 模板，用 JSON 数据生成文本或 HTML。</td></tr>
-</table></div>
-
-<h2 id="platform">平台与异步 I/O</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.asyncio"><code>scoop.asyncio</code></a></td><td>通过事件循环驱动定时器、异步文件、DNS、TCP 和 UDP。还可以将事件循环接入已有的宿主主循环。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.concurrent"><code>scoop.concurrent</code></a></td><td>多线程协程执行器、阻塞任务线程池、异步互斥锁、条件变量和通道。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.nix"><code>scoop.os.nix</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.linux"><code>scoop.os.linux</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.macos"><code>scoop.os.macos</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.ios"><code>scoop.os.ios</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.windows"><code>scoop.os.windows</code></a></td><td>调用特定系统的原生能力。在跨平台项目中，按<a href="modules.html#source-selection">目标条件</a>选择依赖和源码。</td></tr>
-</table></div>
-<p>下面的两个任务同时开始等待。第二个任务先完成，程序按调用 <code>await()</code> 的顺序打印结果。</p>
-{{example coroutines}}
-<p>Linux 的异步后端要求内核 6.1 及可用的 io_uring。关于子任务的生命周期、取消与失败传播，见<a href="concurrency.html#structured">结构化并发</a>。</p>
-
-<h2 id="net">网络与安全</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.client"><code>scoop.http.client</code></a></td><td>发送 HTTP/1.x 和 HTTP/2 请求，管理连接池、认证、缓存与下载，接收 SSE 和 WebSocket 消息。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.server"><code>scoop.http.server</code></a></td><td>用路由和中间件处理请求，提供 JSON 接口、静态文件、SSE 和 WebSocket 服务。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http"><code>scoop.http</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.asyncio"><code>scoop.http.asyncio</code></a></td><td>处理协议编解码和消息模型，或在已有的异步字节流上收发 HTTP 消息。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.url"><code>scoop.url</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.idna"><code>scoop.idna</code></a></td><td>解析和拼装 URL、处理百分号编码和国际化域名。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.tls"><code>scoop.tls</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.tls.asyncio"><code>scoop.tls.asyncio</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.crypto"><code>scoop.crypto</code></a></td><td>建立同步或异步 TLS 连接，处理证书、签名、摘要和 HMAC。</td></tr>
-</table></div>
-<p>这个服务在 <code>/greet</code> 上接收 GET 和 POST 请求，分别从查询参数和 JSON 请求体中读取姓名。</p>
-{{example http_server nooutput}}
-<p>在项目根目录执行 <code>scoop run . --release</code>，等服务开始监听后，在另一个终端请求这两个端点。</p>
-<pre><code class="language-sh">$ curl 'http://127.0.0.1:8080/greet?name=Scoop'
+<h2 id="net">发请求或提供 HTTP 服务</h2>
+<dl class="decisions">
+  <dt>请求一个 URL</dt>
+  <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.url"><code>scoop.url</code></a> 解析地址，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.client"><code>scoop.http.client</code></a> 处理请求、重定向和连接池。示例中的请求在 <code>scoop.asyncio</code> 事件循环中执行。运行 <code>scoop example http/get</code> 可查看配套的本地客户端和服务端。</dd>
+  <dt>接收请求</dt>
+  <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.server"><code>scoop.http.server</code></a> 注册路由，在处理函数里读取查询参数或请求体。下例中，GET 和 POST 都返回同一种结构体。</dd>
+  <dt>复用已有连接</dt>
+  <dd>自己管理字节流时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.asyncio"><code>scoop.http.asyncio</code></a> 在流上传输 HTTP 或 WebSocket 消息。只处理报文和协议状态时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http"><code>scoop.http</code></a>。</dd>
+</dl>
+<details class="recipe">
+  <summary>让 GET 和 POST 共用一个问候接口</summary>
+  {{example http_server nooutput}}
+  <p>启动服务后，在另一个终端分别发送下面的请求。可以把请求里的名字换成自己的。测试结束后回到服务窗口按 <kbd>Ctrl</kbd> + <kbd>C</kbd>。</p>
+  <pre><code class="language-sh">$ curl 'http://127.0.0.1:8080/greet?name=Scoop'
 {"message":"Hello, Scoop!"}
 $ curl -X POST -H 'content-type: application/json' -d '{"name":"Ada"}' http://127.0.0.1:8080/greet
 {"message":"Hello, Ada!"}</code></pre>
-<p>按 Ctrl+C 停止服务。</p>
+</details>
+<p>自行处理国际化域名时用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.idna"><code>scoop.idna</code></a>。要给现有连接加密，同步流用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.tls"><code>scoop.tls</code></a>，异步流用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.tls.asyncio"><code>scoop.tls.asyncio</code></a>。计算摘要、签名和验证证书等独立操作见 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.crypto"><code>scoop.crypto</code></a>。</p>
 
-<h2 id="tools">命令行与终端</h2>
-<div class="table-wrap"><table>
-  <tr><th>库</th><th>主要用途</th></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.cli"><code>scoop.cli</code></a></td><td>用注解声明位置参数、选项和开关，生成参数绑定和帮助信息。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.log"><code>scoop.log</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.log.console"><code>scoop.log.console</code></a></td><td>按类别记录日志，设置级别与格式，选择标准输出或标准错误流。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal"><code>scoop.terminal</code></a>、<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal.asyncio"><code>scoop.terminal.asyncio</code></a></td><td>设置 ANSI 样式，移动光标，读取按键与窗口尺寸变化。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal.emulator"><code>scoop.terminal.emulator</code></a></td><td>解析 VT 字节流，维护屏幕和滚动历史，将按键、鼠标和粘贴操作编码成输入。</td></tr>
-  <tr><td><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.readline"><code>scoop.readline</code></a></td><td>提供交互式行编辑、历史、补全与 Emacs / Vi 键位。</td></tr>
-</table></div>
-<p>下面的程序用 <code>scoop.cli</code> 生成参数绑定，接收名字、重复次数和感叹号开关。</p>
-{{example cli nooutput}}
-<pre><code class="language-sh">$ scoop run . --release -- Ada --count 2 --excited
-Hello, Ada!
-Hello, Ada!</code></pre>
+<h2 id="platform">异步任务与系统接口</h2>
+<p>需要让下载、文件读写和计时器同时推进时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.asyncio"><code>scoop.asyncio</code></a> 创建事件循环。一个任务等待 I/O 时，其他就绪的任务仍能运行。要把阻塞工作交给线程池，或让生产者和消费者通过通道交换数据，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.concurrent"><code>scoop.concurrent</code></a>。</p>
+<details class="recipe" id="async-example">
+  <summary>同时等待两个计时器，按指定顺序输出</summary>
+  <p>第一个任务等待 30 毫秒，第二个只等 10 毫秒。程序先调用 <code>a.await()</code>，因此第一行仍来自第一个任务。<code>Duration</code> 来自 <code>scoop.std</code>。</p>
+  {{example coroutines}}
+  <p>在 Linux 上运行本例需要内核 6.1 或更高版本，并允许使用 io_uring。取消的行为见<a href="concurrency.html#cancellation">取消传播</a>。</p>
+</details>
+<p>只有用到特定系统的接口时才需要平台扩展。监听 macOS 目录变化用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.macos"><code>scoop.os.macos</code></a>，读取 Windows 注册表用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.windows"><code>scoop.os.windows</code></a>，操作 Linux 的 eventfd 用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.linux"><code>scoop.os.linux</code></a>。Unix 文件身份和命名管道见 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.nix"><code>scoop.os.nix</code></a>，iOS 受保护数据的可用性见 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.os.ios"><code>scoop.os.ios</code></a>。</p>
 
-<h2 id="math">数学与精度</h2>
-<p><a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.math"><code>scoop.math</code></a> 提供溢出检查、浮点数学函数、任意精度整数 <code>BigInteger</code> 和十进制数 <code>BigDecimal</code>。可以用 <code>MathContext</code> 指定除法的有效数字。</p>
-{{example math}}
+<h2 id="tools">做命令行工具</h2>
+<dl class="decisions">
+  <dt>处理启动参数</dt>
+  <dd>几个位置参数可以直接从 <a href="modules.html#entry"><code>main</code> 的参数数组</a>读取。需要 <code>--help</code>、短选项、类型转换和错误提示时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.cli"><code>scoop.cli</code></a>。</dd>
+  <dt>让用户连续输入</dt>
+  <dd>要编辑一行、回看历史或自动补全，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.readline"><code>scoop.readline</code></a>。自己处理按键和光标时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal"><code>scoop.terminal</code></a>。要让输入与网络任务同时进行，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal.asyncio"><code>scoop.terminal.asyncio</code></a>。</dd>
+  <dt>显示另一个进程的输出</dt>
+  <dd>如果需要解释 VT 控制序列并维护屏幕和滚动历史，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.terminal.emulator"><code>scoop.terminal.emulator</code></a>。只转发子进程的原始输出时，用平台库的进程接口即可。</dd>
+  <dt>分开结果和日志</dt>
+  <dd>库代码通过 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.log"><code>scoop.log</code></a> 记录事件。命令行应用配置 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.log.console"><code>scoop.log.console</code></a> 把日志写入标准错误流，让标准输出留给管道中的下一个命令。</dd>
+</dl>
+<details class="recipe" id="cli-example">
+  <summary>解析名字、重复次数和一个布尔开关</summary>
+  {{example cli nooutput}}
+  <pre><code class="language-sh">scoop run . --release -- Ada --count 2 --excited</code></pre>
+  {{output cli}}
+</details>
 
-<h2 id="audio">音频</h2>
-<p>桌面应用可以用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.audio"><code>scoop.audio</code></a> 预载 WAV 音效，播放和混合连续的 PCM 音频流，控制暂停、恢复与停止。</p>
+<h2 id="documents">生成文档与报告</h2>
+<p>已有 Markdown 原文时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.markdown"><code>scoop.markdown</code></a> 解析标题、段落和链接，再导出 HTML。已有结构化数据和固定版式时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.handlebars"><code>scoop.handlebars</code></a> 把数据填入模板。生成一份带站点页眉的文章时，可以先把正文转成 HTML，再交给外层模板排版。</p>
 
-<h2 id="examples">查找示例和 API</h2>
-<p>查看工具链附带的示例或查询本机的系统库 API。</p>
-<pre><code class="language-sh">scoop example --list
-scoop example language/enum
-scoop api search "Option orElse"</code></pre>
-<p>更多库的用法和示例见 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src">scoop-base-cones</a>。可以在项目根目录运行 <code>scoop doc . --output-dir ./api-docs</code>，为项目和源码依赖生成本地文档。</p>
+<h2 id="math">精确计算金额和大整数</h2>
+<p>金额按十进制输入时，用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.math"><code>scoop.math</code></a> 的 <code>BigDecimal</code> 直接解析文本，避免先转换成二进制浮点数。阶乘一类的整数运算可能超过 <code>Long</code> 的范围，可以用 <code>BigInteger</code>。</p>
+<details class="recipe">
+  <summary>算出三件商品的总价，指定除法精度</summary>
+  {{example math}}
+</details>
+
+<h2 id="audio">播放和混合音频</h2>
+<p>播放桌面提示音时，可以用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.audio"><code>scoop.audio</code></a> 预载 WAV，触发时直接播放。音频由程序持续生成时，改为送入 PCM 流，同一个输出设备可以混合两种声音。</p>
+
+<h2 id="examples">查版本和更多示例</h2>
+<p>在<a href="https://registry.scoop-lang.org/index.html">包索引</a>选中要用的版本，展开包名查看支持目标和直接依赖。项目已经锁定的版本以 <code>Cone.lock</code> 为准。需要完整源码时，可浏览<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src">基础库仓库</a>中的各库目录。</p>

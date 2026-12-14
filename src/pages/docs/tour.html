@@ -1,160 +1,44 @@
-<!-- title: 语言导览; nav: tour; layout: docs; description: 通过可运行的示例系统了解 Scoop：值类型、模式匹配、Option、类与接口、泛型、闭包、协程与 FFI。 -->
+<!-- title: 语言导览; nav: tour; layout: docs; description: 写一个按车次查询列车状态的 Scoop 程序。用 struct 和 enum 保存数据，让 when 匹配状态，再用 Option 处理查不到的车次。 -->
 <h1>语言导览</h1>
-<p class="intro">这些小程序从值类型和模式匹配讲到协程与原生互操作。单文件示例按文件名保存，用 <code>scoop run 文件名.scoop --release</code> 运行。遇到可展开的 <code>Cone.toml</code>，请将清单和 <code>src/main.scoop</code> 放到同一个项目中，运行 <code>scoop run . --release</code>。详见<a href="install.html#manifest">添加项目依赖</a>。</p>
+<p class="intro">写一个车次查询程序，看看 Scoop 如何区分“晚点”“停运”和“查无此车”。</p>
 
-<h2 id="basics">基础</h2>
-<p>程序从 <code>fun main()</code> 开始。<code>val</code> 声明不可重新赋值的绑定，<code>var</code> 声明可变变量；类型可以省略，由编译器推断。<code>if</code>、<code>when</code> 和 <code>try</code> 都是表达式。</p>
-{{example basics}}
+<h2 id="basics">先查三趟车</h2>
+<p><a href="../examples/trains.scoop" download>下载 trains.scoop</a>，或把<a href="#structs">下一节的源码</a>保存为同名文件。<a href="install.html#quick-install">装好 Scoop</a> 后，在文件所在目录运行这条命令。Windows 上把 <code>scoop</code> 换成 <code>sco</code>。</p>
+<pre><code class="language-sh">scoop run trains.scoop -- D38 K56 X99</code></pre>
+{{output trains}}
+<p>这些车次是程序里的示例数据。试着把最后一个参数换成 <code>G12</code>，看看第三行有什么变化。</p>
+
+<h2 id="structs">把车次和状态放在一起</h2>
+<p>每趟车都有目的地和状态。<code>struct Train</code> 把两个字段放在一起，<code>val</code> 表示构造后不能改写这个字段。<code>board</code> 是一张以车次为键的表。<code>main</code> 先填入三条记录，再按命令行里的顺序逐个查询。</p>
+{{example trains nooutput}}
+
+<h2 id="enums">D38 的 8 分钟从哪里来</h2>
+<p>在 <code>main</code> 中找到 <code>board["D38"]</code>。创建这趟车时，<code>Status.Delayed(8)</code> 同时记下了“晚点”和分钟数。准点和停运都用不到这个数字，所以 <code>OnTime</code> 和 <code>Cancelled</code> 不带参数。</p>
+<p id="functions"><code>fun Train.label()</code> 为 <code>Train</code> 定义了一个<a href="../reference/functions.html#extensions">扩展函数</a>，可以像调用成员一样写 <code>train.label()</code>。函数里能直接读取这趟车的 <code>city</code> 和 <code>status</code>。</p>
+<p><code>when</code> 选中 <code>case Delayed(val minutes)</code> 时，<code>minutes</code> 就是刚才的 <code>8</code>。这一支的结果是字符串 <code>晚点 8 分钟</code>，它成为 <code>note</code> 的值。最后一行用 <a href="../reference/lexical.html#fstrings"><code>f"…"</code></a> 把目的地和提示拼在一起。</p>
+
+<h2 id="option">停运和查不到有什么区别</h2>
+<p>从 <code>board</code> 取值可能找不到键，所以 <code>board[code]</code> 的类型是 <code>Train?</code>，也就是 <code>Option&lt;Train&gt;</code>。同一行查询代码处理了两条路径。</p>
+<dl class="decisions">
+  <dt><code>K56</code></dt>
+  <dd>表里有这趟车。<code>board[code]</code> 返回 <code>Some(train)</code>，<code>?.</code> 取出其中的车次信息，调用 <code>label()</code> 得到“宁波 · 停运”。</dd>
+  <dt><code>X99</code></dt>
+  <dd>表里没有这个键。查询得到 <code>None</code>，<code>?.</code> 跳过调用，<code>?:</code> 选择右边的“查无此车”。</dd>
+</dl>
+<p id="numbers">命令中的 <code>--</code> 把后面的车次交给程序。<code>args[0L]</code> 是程序自身的启动路径，所以循环从 <code>1L</code> 开始。<code>until</code> 不包含右端点，最后一次读取的下标是 <code>args.size - 1L</code>。<a href="../reference/modules.html#entry">查看入口参数规则</a></p>
+
+<h2 id="change">试着加上“提前到达”</h2>
+<ol class="steps">
+  <li>在 <code>Status</code> 里给 <code>Cancelled</code> 补上逗号，下一行写 <code>Early(Int)</code>。先保留原来的 <code>label()</code>，运行 <code>scoop check trains.scoop</code>。</li>
+  <li>编译器会报告 <a href="../reference/patterns.html#exhaustiveness"><code>E0904</code></a>，指出 <code>when</code> 还没有处理 <code>Early</code>。即使车次表里暂时没有提前到达的车，<code>label()</code> 也要能处理这种状态。把下面这一行加进 <code>when</code>。<pre><code class="language-scoop">case Early(val minutes) -&gt; f"提前 ${minutes} 分钟"</code></pre></li>
+  <li>把 D38 的 <code>Status.Delayed(8)</code> 换成 <code>Status.Early(3)</code>，再运行开头的命令。第一行会变成 <code>D38  苏州 · 提前 3 分钟</code>，另外两行保持原样。</li>
+</ol>
+<p>如果用 <code>else</code> 接住其余状态，新增的 <code>Early</code> 也会落进这个分支。这里逐个列出状态，就能让编译器在每次扩充枚举时重新检查这份列表。</p>
+
+<h2 id="more">接下来可以做什么</h2>
 <ul>
-  <li>字符串插值只在 <strong>f-string</strong> 中生效：<code>f"…${expr}…"</code>，花括号不能省略；普通字符串里的 <code>$</code> 就是普通字符。</li>
-  <li><code>"""…"""</code> 与 <code>f"""…"""</code> 是保留换行的 raw 字符串。</li>
-  <li><code>1..3</code> 是闭区间，<code>0 until n</code> 是半开区间。</li>
+  <li id="testing">把 <code>label()</code> 的几种结果写成<a href="../reference/testing.html#declaring">测试用例</a>，用 <a id="operators" href="../reference/operators.html#equality"><code>==</code></a> 比较实际值和预期值。</li>
+  <li id="packages">想让车次表来自文件，可以先<a href="install.html#project">创建项目</a>，再用 <a id="codec" href="../reference/stdlib.html#data">JSON 或 TOML</a> 读取数据。读取失败时，分别考虑<a id="exceptions" href="../reference/exceptions.html#option-or-exception">缺失值与异常</a>和<a id="resources" href="../reference/exceptions.html#use">资源关闭</a>。</li>
+  <li id="coroutines">如果多个车站各自提供数据，可以用<a href="../reference/concurrency.html#structured">并发任务</a>同时查询。已有的车站数据接口若由 C 提供，可用 <a id="ffi" href="../reference/ffi.html#extern"><code>@Extern</code></a> 绑定。</li>
+  <li>系统学习<a id="classes" href="https://book.scoop-lang.org/programming/part04-types/ch13-classes.html">类与对象</a>、<a id="generics" href="https://book.scoop-lang.org/programming/part04-types/ch17-generics.html">泛型</a>等内容，可以继续阅读<a href="https://book.scoop-lang.org/programming/">《Scoop 程序设计》</a>。</li>
 </ul>
-
-<h3 id="numbers">数值类型</h3>
-<p>整数有八种定宽表示：<code>Int8</code>/<code>Int16</code>/<code>Int</code>/<code>Long</code> 与对应的无符号 <code>UInt8</code>/<code>UInt16</code>/<code>UInt</code>/<code>ULong</code>，<code>Int</code> 在所有目标上固定 32 位，<code>Long</code> 固定 64 位；<code>Byte</code>、<code>Short</code>、<code>Int64</code> 等是透明别名。浮点数有 <code>Float</code> 与 <code>Double</code>。</p>
-<ul>
-  <li>字面量：<code>42</code>、<code>42L</code>、<code>42u</code>、<code>42uL</code>、<code>0xFF</code>、<code>0b1010</code>、<code>1_000_000</code>；</li>
-  <li>不同宽度或符号的整数之间<strong>不做隐式提升</strong>，需要显式调用 <code>toLong()</code>、<code>toUInt()</code> 等；</li>
-  <li>算术溢出按二进制补码回绕，不抛异常；整数除零抛出 <code>ArithmeticException</code>；</li>
-  <li>集合长度和下标使用 <code>Long</code>，例如 <code>names[0L]</code>、<code>text.charLength</code>。</li>
-</ul>
-
-<h2 id="structs">struct：值类型</h2>
-<p><code>struct</code> 是不可变的聚合值类型：没有 identity，按值复制，作为字段或数组元素时内联存储。字段在主构造函数中用 <code>val</code> 声明，可以带默认值，构造时可以使用命名参数。</p>
-{{example structs}}
-<ul>
-  <li><strong>副本更新</strong> <code>p.{ y: 10 }</code> 基于已有值创建修改了部分字段的新值，原值不变；</li>
-  <li>struct 自动获得逐字段的结构相等 <code>==</code>；值类型上使用 <code>===</code> 是编译错误；</li>
-  <li><strong>解构</strong>可以按位置 <code>val (x, y) = p</code>，也可以按字段名 <code>val Config { host, port, .. } = config</code>，<code>..</code> 忽略其余字段；</li>
-  <li>tuple 是匿名的积类型：<code>(1, "one")</code>，通过 <code>._1</code>、<code>._2</code> 或解构访问；<code>()</code> 就是 <code>Unit</code>，1 元 tuple 写作 <code>(e,)</code>；</li>
-  <li><code>ToString</code>、<code>Hash</code> 不会自动派生，需要像上面那样显式实现。</li>
-</ul>
-
-<h2 id="enums">enum 与模式匹配</h2>
-<p>Scoop 的 <code>enum</code> 是带载荷的代数数据类型（类似 Rust）。变体可以没有载荷、携带位置参数，或携带命名字段。<code>when</code> 中以 <code>case</code> 开头的分支使用模式语义，可以嵌套匹配 enum、tuple 和 struct，并用 <code>if</code> 添加 guard。</p>
-{{example enums}}
-<ul>
-  <li>在 <code>case</code> 中，变体名可以省略 <code>Shape.</code> 前缀，由 subject 的类型解析；</li>
-  <li>模式中的绑定必须显式写 <code>val</code>，例如 <code>Circle(val r)</code>、<code>Rect { val width, val height }</code>；不带 <code>val</code> 的裸名称只匹配 enum 变体；</li>
-  <li>含 <code>case</code> 的 <code>when</code> 必须<strong>穷尽</strong>，否则编译器会报错并给出一个未覆盖的示例；带 guard 的分支不计入覆盖；</li>
-  <li><code>enum Status: Int { … }</code> 声明<strong>整型枚举</strong>：每个变体有显式数值，可以按值上转为 <code>Int</code>，但整数不能隐式转回枚举；</li>
-  <li>变体不是类型，不能用于 <code>is</code> 检查或作为变量类型，提取载荷一律通过 <code>when</code>。</li>
-</ul>
-
-<h2 id="option">Option：没有 null</h2>
-<p>Scoop 用 <code>Some</code> 和 <code>None</code> 表示值的存在与缺失。<code>T?</code> 只是核心库 <code>enum Option&lt;T&gt; { Some(T), None }</code> 的语法糖，Kotlin 的空安全运算符照常使用：</p>
-{{example options}}
-<ul>
-  <li><code>a?.b</code>：<code>a</code> 为 <code>Some(v)</code> 时得到 <code>Some(v.b)</code>，否则为 <code>None</code>；</li>
-  <li><code>a ?: b</code>：取 <code>Some</code> 的载荷，否则求值 <code>b</code>（可以是 <code>return</code> 或 <code>throw</code>）；</li>
-  <li><code>a!!</code>：取载荷，<code>None</code> 时抛出 <code>UnwrapException</code>；</li>
-  <li>可空是逐层的：<code>T??</code> 是 <code>Option&lt;Option&lt;T&gt;&gt;</code>，<code>Some(None)</code> 与 <code>None</code> 可以区分；安全调用<strong>不会展平</strong>结果；</li>
-  <li><code>Option</code> 是普通 enum，可以直接在 <code>when</code> 里深度匹配，例如 <code>case Some(User { email: Some(val addr), .. })</code>。</li>
-</ul>
-
-<h2 id="classes">类、接口与对象</h2>
-<p>类、接口、<code>object</code> 和 <code>companion object</code> 是引用类型，语法与 Kotlin 一致。类和方法默认 <code>final</code>，需要 <code>open</code> 才能被继承或覆写；接口方法可以有默认实现；扩展函数为已有类型添加方法。</p>
-{{example classes}}
-<ul>
-  <li>值类型（struct / enum）也可以实现接口；转为接口或 <code>Any</code> 时自动装箱；</li>
-  <li>引用类型的 <code>===</code> 比较对象 identity；<code>==</code> 只决议静态类型上可见的 <code>operator fun equals</code>，不存在 <code>Any.equals</code> 回退；</li>
-  <li>默认可见性是 <code>internal</code>（Cone 内可见）；覆写 <code>public</code> 接口成员（如 <code>ToString.toString</code>）时需要写 <code>public override</code>；</li>
-  <li><code>sealed class</code> / <code>sealed interface</code> 限定直接子类型，配合 <code>when</code> 做穷尽检查（见<a href="#operators">运算符</a>一节的例子）。</li>
-</ul>
-
-<h2 id="generics">泛型</h2>
-<p>函数、class、struct、enum 和 interface 都可以有类型参数。泛型采用<strong>单态化</strong>：每组具体类型实参生成一份专门代码，没有类型擦除，也不需要 <code>reified</code>。类型参数用上界约束能力，例如 <code>T : Compare&lt;T&gt;</code> 允许使用比较运算符。</p>
-{{example generics}}
-<ul>
-  <li>所有类型参数都是<strong>不变</strong>的：没有 <code>in</code>/<code>out</code> 型变和 <code>*</code> 投影，<code>Box&lt;String&gt;</code> 不是 <code>Box&lt;Any&gt;</code> 的子类型；</li>
-  <li>调用处可以显式写类型实参，也可以用 <code>_</code> 只写一部分：<code>convert&lt;Int, _&gt;(value)</code>；</li>
-  <li><code>where</code> 子句、负向约束与成员要求见参考文档的<a href="../reference/generics.html">泛型</a>一章，条件接口实现见<a href="../reference/classes.html#conditional-conformance">类、接口与对象</a>。</li>
-</ul>
-
-<h2 id="functions">函数值与集合</h2>
-<p>lambda 写作 <code>{ x -&gt; body }</code>，单参数可以用 <code>it</code>；最后一个函数参数可以写成尾随 lambda。<code>scoop.collections</code> 提供 <code>List</code>、<code>HashMap</code>、<code>LinkedHashMap</code>、<code>TreeMap</code> 等集合以及 <code>filter</code>/<code>map</code>/<code>sorted</code> 等常用操作。</p>
-{{example lambdas}}
-<div class="callout warn">
-  <strong>闭包不能捕获 var</strong>
-  <p>Scoop 的闭包在创建时<strong>按值</strong>捕获环境，只允许捕获 <code>val</code>、参数和 <code>this</code>，读写外层 <code>var</code> 都是编译错误。需要在多个闭包之间共享可变状态时，显式捕获一个引用对象（如上例的 <code>Cell</code>）。</p>
-</div>
-<p>还可以使用 <code>fun(x: Int): Int { … }</code> 匿名函数、<code>::name</code> 函数引用、默认参数、命名参数和 <code>vararg</code>。</p>
-
-<h2 id="operators">运算符与 sealed 层级</h2>
-<p>用 <code>operator fun</code> 重载运算符（<code>plus</code>、<code>times</code>、<code>get</code>、<code>invoke</code>、<code>compareTo</code> 等），<code>infix fun</code> 支持中缀调用。下面的例子同时展示了 struct 实现 sealed interface，并通过 <code>is</code> 分支做穷尽匹配和 smart cast：</p>
-{{example ops}}
-
-<h2 id="exceptions">异常</h2>
-<p><code>try</code>/<code>catch</code>/<code>finally</code> 与 <code>throw</code> 和 Kotlin 一致，<code>try</code> 也是表达式。异常类继承自 <code>Exception</code>，消息是 <code>String?</code>。</p>
-{{example errors}}
-<p>标准库的命名约定：可能失败的解析/查找提供抛异常版本与返回 <code>Option</code> 的 <code>…OrNone</code> 版本，例如 <code>toInt()</code> / <code>toIntOrNone()</code>。</p>
-
-<h2 id="coroutines">协程与异步 I/O</h2>
-<p>Scoop 支持 <code>suspend</code> 函数与挂起 lambda <code>suspend { … }</code>。核心库提供协程原语和结构化并发（<code>Job</code>、<code>Deferred</code>、作用域取消）；<code>scoop.asyncio</code> 的 <code>PlatformEventLoop</code> 提供定时器、TCP/UDP 与文件 I/O，macOS 后端使用 libdispatch，Linux 后端使用 io_uring，Windows 后端使用 IOCP：</p>
-{{example coroutines}}
-<ul>
-  <li><code>scope.async</code> 启动返回值的任务，<code>scope.launch</code> 启动不返回值的任务，<code>await()</code> / <code>join()</code> 等待完成；</li>
-  <li>任务树是结构化的：父作用域结束前等待所有子任务。取消是协作式的，由任务检查或支持取消的挂起操作观察，异常退出时 <code>finally</code> 照常执行；不会抢占正在执行的普通代码；</li>
-  <li><code>PlatformEventLoop</code> 只运行一次，不能嵌套启动或在结束后复用。Linux 后端要求内核 6.1 及所需 io_uring 能力；详见<a href="../reference/stdlib.html#platform">平台与异步 I/O</a>；</li>
-  <li>Scoop 支持多线程，但不在类型系统中保证无数据竞争；跨线程共享数据需要使用原子类型（<code>Atomic*</code>，带显式内存序）或同步原语。</li>
-</ul>
-
-<h2 id="resources">确定性资源管理</h2>
-<p>托管对象由 GC 回收，但文件、套接字、正则引擎等原生资源需要确定性释放。同步 I/O 和具有关闭语义的对象实现 <code>Closeable.close()</code>，用 <code>use</code> 在正文正常或异常退出时关闭；需要挂起关闭的对象实现 <code>AsyncCloseable</code>，使用 <code>useAsync</code>：</p>
-{{example regex}}
-<p><code>Closeable</code> 继承 <code>Disposable</code>，默认 <code>dispose()</code> 转调 <code>close()</code>，因此复用同一套 <code>use</code>。取消登记、锁、线程等一般资源仍使用 <code>Disposable.dispose()</code>。如果正文和清理都失败，<code>use</code>/<code>useAsync</code> 用 <code>ResourceUseException</code> 保留两个错误。</p>
-<p>直接持有原生资源的 <code>final class</code> 还可以声明 <code>release { … }</code>，在对象被 GC 回收时尽力清理。它不保证执行时间或程序退出时执行；只能使用满足 release-safe 规则的 GC-free 操作和 helper，不能分配托管对象、挂起或通过原生调用回调 Scoop。确定性释放依靠显式 <code>close</code>、<code>use</code> 或 <code>useAsync</code>，不能用 <code>@NoGC</code> 或 <code>release</code> 替代：</p>
-{{example release}}
-
-<h2 id="ffi">C FFI</h2>
-<p><code>@Extern</code> 把没有函数体的顶层函数绑定到原生符号。C ABI 的 extern 是 unsafe 函数，只能在 <code>@Unsafe</code> 上下文中调用；签名上只能出现 C 兼容（GC-free）的类型。</p>
-{{example ffi}}
-<ul>
-  <li><code>Ptr&lt;T&gt;</code> 是原生指针，<code>FunPtr&lt;F&gt;</code> 是 C 函数指针，<code>sizeOf&lt;T&gt;()</code> / <code>alignOf&lt;T&gt;()</code> 查询布局；</li>
-  <li><code>@CLayout</code> struct 按 C 规则布局，可以按值传给 C 函数；</li>
-  <li><code>@Extern(lib = "…")</code> 指定逻辑库名，<code>captureErrno = true</code> 让调用同时返回 <code>errno</code>；</li>
-  <li><code>@NoGC</code> 标注保证函数不分配托管对象、不进入 GC；<code>@Global</code> / <code>@ThreadLocal</code> 声明原生全局存储；</li>
-  <li>Cone 可以携带 C/C++ 源码，与 Scoop 代码一起编译链接。</li>
-</ul>
-
-<h2 id="codec">编码、解码与类型描述</h2>
-<p>要把一个 <code>User</code> 写成 JSON 再读回来，让它的公开 companion 实现 <code>ValueEncoder&lt;User&gt;</code> 和 <code>ValueDecoder&lt;User&gt;</code>，并用 <code>@GenerateWith</code> 选择 <code>scoop.codec</code>。构建时，生成器按字段生成两个方法。这里 <code>note</code> 的值为 <code>None</code>，写出时省略，读回时使用声明的默认值。</p>
-{{example json}}
-<p>同一套编解码接口也用于 HTTP 请求和响应。解析命令行参数时，在实现 <code>CliArguments&lt;T&gt;</code> 的 companion 上选择 <code>scoop.cli</code>。见<a href="../reference/annotations.html#codecs">编解码规则</a>和<a href="../reference/stdlib.html#tools">命令行示例</a>。</p>
-<p>要在程序中查询类型有哪些字段、变体或注解，可以用 <code>typeInfo&lt;T&gt;()</code> 取得<a href="../reference/annotations.html#type-info">静态类型描述</a>。</p>
-
-<h2 id="packages">package 与 import</h2>
-<p>Cone 中的每个文件以 <code>package</code> 声明开头，再用 <code>import</code> 引入其他包的名称：</p>
-<pre><code class="language-scoop">package dev.example.app
-
-import scoop.collections.*          // 整个包
-import scoop.time.Duration          // 单个名称
-import scoop.io.encoding.Base64</code></pre>
-<p>核心库的 prelude（<code>println</code>、<code>Option</code> 及其变体 <code>Some</code>/<code>None</code>、<code>ArrayList</code>、<code>StringBuilder</code> 等）默认可见。可见性修饰符有 <code>public</code>、<code>internal</code>（默认，Cone 内可见）、<code>protected</code> 和 <code>private</code>。</p>
-
-<h2 id="testing">测试</h2>
-<p>测试放在 Cone 的 <code>tests/</code> 目录中，依赖 <code>scoop.test</code>（在 <code>[test-dependencies]</code> 中声明）。用 <code>@Test</code> 标注测试类与测试方法，方法名可以用反引号写成一句话：</p>
-<pre><code class="language-scoop">package examples.testing
-
-import scoop.test.*
-
-@Test
-private class CalculatorTests {
-    @Test
-    fun `division returns a value`() {
-        assertEquals(6, divide(42, 7))
-        assertTrue(divide(42, 7) &gt; 0)
-    }
-
-    @Test
-    fun `zero count reports the reason`() {
-        val error = assertFailsWith&lt;IllegalArgumentException&gt; { divide(42, 0) }
-        assertEquals(Some("count must not be zero"), error.message)
-    }
-}</code></pre>
-<p><code>scoop test</code> 运行选中的用例并逐项报告结果；断言库还提供前后置钩子、忽略标记等功能，见 <code>scoop.test</code> 的 <a href="../api/index.html">API 文档</a>。</p>
-
-<h2 id="more">继续深入</h2>
-<p>如果你用过 Kotlin，可以查阅<a href="kotlin.html">语法差异</a>。想按章节学习，可以阅读<a href="https://book.scoop-lang.org/programming/">《Scoop 程序设计》</a>。</p>
-<p>这份导览只覆盖了常用部分。属性委托、接口委托、<code>inner class</code>、匿名 object、task-local 上下文参数 <code>context(name: T)</code>、文档注释、原子类型与内存序、<code>MaybeUninit&lt;T&gt;</code> 等特性，请阅读<a href="../reference/index.html">参考文档</a>；面向实现者的完整合同见 <a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-SPEC.md">Scoop 语言规范</a>。</p>

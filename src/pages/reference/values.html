@@ -1,6 +1,6 @@
 <!-- title: struct、enum 与 tuple; nav: reference; layout: reference; description: Scoop 的值类型：struct 的声明与构造、带载荷的 enum、整型枚举、tuple、副本更新、解构、结构相等与装箱。 -->
 <h1>struct、enum 与 tuple</h1>
-<p class="intro">Scoop 有三种用户可用的值类型：命名的积类型 <code>struct</code>、带载荷的和类型 <code>enum</code>，以及匿名的 tuple。它们都不可变、没有 identity，复制时复制完整值，作为字段或数组元素时内联存储。</p>
+<p class="intro">一组固定的命名字段用 <a href="#structs"><code>struct</code></a> 表示。几种互斥的情况用 <a href="#enums"><code>enum</code></a> 表示，各自可以携带不同的数据。只需把几个值临时组合在一起时，可以使用 <a href="#tuples">tuple</a>。</p>
 
 <h2 id="structs">struct</h2>
 <p><code>struct</code> 在主构造函数中声明字段。字段只能用 <code>val</code> 声明，可以有默认值；构造时可以使用位置参数和命名参数：</p>

@@ -1,0 +1,34 @@
+package dev.example
+
+import scoop.asyncio.*
+import scoop.db.row.*
+import scoop.db.sql.*
+import scoop.db.sqlite.*
+
+struct Count(val total: Long) {
+    @GenerateWith("scoop.db", ["RowReader<Count>"])
+    public companion object : RowReader<Count>
+}
+
+fun main() {
+    val sql = """
+        WITH tasks(done) AS (VALUES (0), (1), (0))
+        SELECT count(*) AS total FROM tasks WHERE done = 0
+    """
+    eventLoop().run {
+        val db = SqliteDataSource(SqliteLocation.Memory)
+        db.connect().useAsync { connection ->
+            connection.prepare(sql).useAsync { statement ->
+                when (statement.execute(SqlArguments.empty())) {
+                    case SqlResult.Rows(val rows) ->
+                        rows.decodeRecords(Count.Companion).useAsync { records ->
+                            val count = records.next()!!
+                            println(f"待办 ${count.total} 项")
+                        }
+                    case SqlResult.Update(_) ->
+                        throw IllegalStateException(Some("查询未返回数据"))
+                }
+            }
+        }
+    }
+}

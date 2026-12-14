@@ -1,6 +1,6 @@
 <!-- title: Cone、package 与 import; nav: reference; layout: reference; description: Scoop 的模块系统：Cone 与坐标、Cone.toml 清单与依赖、源码选择与平台条件、package 与 import、re-export、名称查找顺序、程序入口 main、单文件模式与初始化顺序。 -->
 <h1>Cone、package 与 import</h1>
-<p class="intro"><strong>Cone</strong> 是 Scoop 的模块、依赖、编译与链接单位；<strong>package</strong> 只是源码的命名空间。一个 Cone 可以包含多个 package，package 与目录结构无关。<code>internal</code> 可见性的边界就是 Cone。</p>
+<p class="intro"><code>Cone.toml</code> 划定编译单元及其依赖，<code>package</code> 给声明指定命名空间，<code>import</code> 让文件或代码块能用短名称访问声明。排查名称冲突时，按<a href="#lookup">查找顺序</a>确认最终选中的声明。</p>
 
 <h2 id="cones">Cone</h2>
 <ul>

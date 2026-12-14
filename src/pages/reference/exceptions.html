@@ -1,6 +1,6 @@
 <!-- title: 异常与资源; nav: reference; layout: reference; description: Scoop 的异常：Throwable 层级、自定义异常、throw/try/catch/finally、栈快照、未捕获异常与退出码、exit，以及 Disposable/Closeable 与 use 的确定性资源释放。 -->
 <h1>异常与资源</h1>
-<p class="intro">Scoop 的 <code>throw</code>、<code>try</code>、<code>catch</code>、<code>finally</code> 与 Kotlin 一致，没有受检异常。托管对象由 GC 回收，而文件、套接字等原生资源通过 <code>Closeable</code> 与 <code>use</code> 确定性地释放。</p>
+<p class="intro">异常会沿调用栈传播到第一个匹配的 <code>catch</code>。持有文件或套接字时，用 <a href="#use"><code>use</code></a> 或 <a href="#try"><code>finally</code></a> 约定释放时机，让正常返回和抛出异常的路径都能关闭资源。</p>
 
 <h2 id="hierarchy">异常类型</h2>
 <p>所有可以抛出的值都是 <code>Throwable</code> 的子类型。<code>Exception</code> 是通用的异常基类，带有一个可选消息 <code>message: String?</code>。核心库提供以下异常：</p>

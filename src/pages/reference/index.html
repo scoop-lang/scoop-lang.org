@@ -1,52 +1,151 @@
-<!-- title: 参考文档; nav: reference; layout: reference; description: 按主题查阅 Scoop 的语法、类型、模式匹配、协程、模块、原生互操作、系统库与常用库。 -->
+<!-- title: 参考文档; nav: reference; layout: docs; description: 按关键字、运算符或编译错误查找 Scoop 规则，直接跳转到类型、模式匹配、调用、并发与项目配置的对应小节。 -->
 <h1>参考文档</h1>
-<p class="intro">按主题查阅语言规则、库和工具链。第一次写 Scoop 程序，可以先看<a href="../docs/tour.html">语言导览</a>或<a href="../guides/index.html">用户指南</a>。</p>
+<p class="intro">按关键字或运算符查找语言规则。点击条目可查看完整说明和代码示例。</p>
+<div class="rule-filter" role="search" hidden>
+  <label for="rule-query">查找规则</label>
+  <input type="search" id="rule-query" placeholder="例如 ?.、when、闭包、E0904" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <button type="button" hidden>清除</button>
+  <span role="status"></span>
+</div>
 
-<h2 id="structure">文档结构</h2>
-<p><strong>语言参考</strong>说明代码的写法、类型检查和求值规则。<strong>库参考</strong>介绍核心库、测试库及按需添加的项目依赖。系统库中各个类型与函数的签名见 <a href="../api/index.html">API 文档</a>。</p>
-<div class="table-wrap"><table>
-  <tr><th>章节</th><th>内容</th></tr>
-  <tr><td><a href="lexical.html">词法结构</a></td><td>源文件编码、注释与文档注释、标识符、关键字、数值/字符/字符串字面量、f-string</td></tr>
-  <tr><td><a href="types.html">类型系统</a></td><td>值类型与引用类型、<code>Any</code>/<code>Nothing</code>、基本类型与数值语义、<code>Char</code>、<code>String</code>、数组、函数类型、<code>typealias</code>、类型检查与转换、smart cast</td></tr>
-  <tr><td><a href="values.html">struct、enum 与 tuple</a></td><td>值类型的声明与构造、整型枚举、副本更新、解构、结构相等、装箱</td></tr>
-  <tr><td><a href="option.html">Option 与空安全</a></td><td><code>T?</code> 的含义、<code>?.</code>/<code>?:</code>/<code>!!</code>/<code>as?</code>、嵌套 Option</td></tr>
-  <tr><td><a href="expressions.html">表达式与控制流</a></td><td>运算符优先级、<code>if</code>/<code>when</code>/<code>try</code> 表达式、循环、标签与跳转、区间、求值顺序</td></tr>
-  <tr><td><a href="patterns.html">when 与模式匹配</a></td><td><code>when</code> 的三种形式、<code>case</code> 模式、guard、穷尽性检查</td></tr>
-  <tr><td><a href="functions.html">函数与闭包</a></td><td>函数声明、默认/命名参数与 <code>vararg</code>、扩展函数、lambda、捕获规则、函数引用、重载决议、task-local Context</td></tr>
-  <tr><td><a href="classes.html">类、接口与对象</a></td><td>构造与初始化顺序、属性、继承与覆写、接口默认实现、<code>object</code>/companion、嵌套与局部类型、sealed、委托、可见性、条件接口实现、<code>release</code> 块</td></tr>
-  <tr><td><a href="generics.html">泛型</a></td><td>单态化、不变性、上界与 <code>where</code>、<code>value</code>/<code>ref</code>、负向约束、companion 约束、成员要求</td></tr>
-  <tr><td><a href="operators.html">运算符与相等</a></td><td><code>operator</code> 约定、复合赋值、<code>infix</code>、<code>==</code> 与 <code>Equals</code>、<code>ToString</code>、<code>Hash</code>、core 运算符接口</td></tr>
-  <tr><td><a href="exceptions.html">异常与资源</a></td><td><code>Throwable</code> 层级、<code>try</code>/<code>catch</code>/<code>finally</code>、栈快照、未捕获异常与退出码、<code>use</code></td></tr>
-  <tr><td><a href="concurrency.html">协程与并发</a></td><td><code>suspend</code>、协程原语、结构化并发与取消、线程与数据竞争、原子类型</td></tr>
-  <tr><td><a href="modules.html">Cone、package 与 import</a></td><td><code>Cone.toml</code>、源码选择、package 与 import、re-export、名称查找、程序入口、单文件模式</td></tr>
-  <tr><td><a href="annotations.html">注解与编译期能力</a></td><td>自定义注解、类型使用注解、文档注释、静态类型描述、用 <code>scoop.codec</code> 生成编解码方法、源码位置、编译期输入</td></tr>
-  <tr><td><a href="ffi.html">原生互操作</a></td><td><code>@Extern</code>、<code>@Unsafe</code>、<code>@NoGC</code>、<code>@GCLeaf</code>、<code>Ptr</code>/<code>FunPtr</code>、C 布局、errno、native 源码与 Scoop ABI</td></tr>
-  <tr><td><a href="core.html">核心库 scoop.core</a></td><td>默认导入的类型与函数：字符串、数组与列表、迭代、输出、资源、协程、原子类型等</td></tr>
-  <tr><td><a href="stdlib.html">系统库与常用库</a></td><td>随工具链提供的四个系统库，以及从 registry 获取的 JSON、TOML、SQLite、HTTP、命令行和文档处理等库</td></tr>
-  <tr><td><a href="testing.html">测试库 scoop.test</a></td><td>测试声明、断言、生命周期与 <code>scoop test</code></td></tr>
-</table></div>
+<section class="rule-group">
+<h2 id="structure">类型与取值</h2>
+<dl class="rules">
+  <div data-terms="局部变量 定义 声明 绑定 赋值 常量 可变 不可变">
+    <dt><a href="expressions.html#statements"><code>val</code> 与 <code>var</code></a></dt>
+    <dd><code>val</code> 只能绑定一次，<code>var</code> 允许重新赋值。两者都支持<a href="types.html#inference">类型推断</a>。</dd>
+  </div>
+  <div data-terms="词法 插值 f-string 转义 string char">
+    <dt><a href="lexical.html#fstrings"><code>f"${x}"</code> 字符串插值</a></dt>
+    <dd>插值表达式要放在 <code>${…}</code> 里。去掉 <code>f</code> 前缀，<a href="lexical.html#strings">字符串</a>会原样保留这些字符。</dd>
+  </div>
+  <div data-terms="数值 类型系统 int long uint ulong byte double float 进制">
+    <dt><a href="types.html#integer-conversions">整数转换</a></dt>
+    <dd>把 <code>Int</code> 和 <code>Long</code> 相加前，用 <code>toLong()</code> 显式转换较窄的值。<a href="types.html#integer-arithmetic">整数溢出</a>时结果按位宽回绕。</dd>
+  </div>
+  <div data-terms="struct enum tuple 字段 变体 载荷">
+    <dt><a href="values.html#structs"><code>struct</code> 与 <code>enum</code></a></dt>
+    <dd>结构体的每个实例都包含声明的全部字段。<a href="values.html#enums">枚举</a>的一个值只属于其中一个变体，携带该变体声明的数据。</dd>
+  </div>
+  <div data-terms="struct 元组 val .{} 解构 不可变">
+    <dt><a href="values.html#copy-update"><code>p.{ x: 2 }</code> 副本更新</a></dt>
+    <dd>表达式产生一个新值，原值保持不变。读取多个字段时，可以使用<a href="values.html#destructuring">解构声明</a>。</dd>
+  </div>
+  <div data-terms="option 可选值 空安全 null some none T? T??">
+    <dt><a href="option.html#safe-call"><code>?.</code> 安全调用</a></dt>
+    <dd>接收者为 <code>None</code> 时跳过实参求值。成员返回 <code>T?</code> 时，调用结果是 <a href="option.html#nested"><code>T??</code></a>。</dd>
+  </div>
+  <div data-terms="option 可选值 空安全 some none unwrap">
+    <dt><a href="option.html#elvis"><code>?:</code> 与 <code>!!</code></a></dt>
+    <dd><code>a ?: b</code> 只在 <code>a</code> 为 <code>None</code> 时求值 <code>b</code>。此时使用 <a href="option.html#operators"><code>a!!</code></a> 会抛出 <code>UnwrapException</code>。</dd>
+  </div>
+  <div data-terms="类型检查 转换 智能转换 smart cast as? instanceof">
+    <dt><a href="types.html#type-checks"><code>is</code> 与 <code>as?</code></a></dt>
+    <dd><code>is</code> 检查类型，<code>as?</code> 在转换失败时返回 <code>None</code>。满足条件时，编译器会在<a href="types.html#smart-casts">分支内收窄类型</a>。</dd>
+  </div>
+  <div data-terms="Array ArrayList List 迭代 索引 集合 [] 长度">
+    <dt><a href="types.html#arrays">数组与下标</a></dt>
+    <dd>数组长度和下标用 <code>Long</code> 表示，第一项是 <code>a[0L]</code>。需要追加或移除元素时用<a href="core.html#collections">可变列表</a>。</dd>
+  </div>
+</dl>
+</section>
 
-<h2 id="conventions">阅读约定</h2>
-<ul>
-  <li><strong>代码示例</strong>：本参考中的 Scoop 代码块都用配套工具链做过类型检查。标为“编译错误”的代码用来说明被拒绝的写法，注释指出出错的位置；需要 <code>Cone.toml</code>、多个文件或 native 库的片段只作说明。</li>
-  <li><strong>编译错误与运行期异常</strong>：“是编译错误”表示编译器拒绝该程序；“抛出 <code>X</code>”表示程序能编译，运行到该处时抛出异常 <code>X</code>。Scoop 不把可以静态判定的错误推迟到运行期。</li>
-  <li><strong>值类型与引用类型</strong>：值类型（struct、enum、tuple 及基本类型）没有 identity，复制时复制完整值；引用类型（class、interface、object、函数、数组、<code>String</code> 等）的值是指向堆对象的引用。很多规则依此区分，见<a href="types.html#kinds">类型系统</a>。</li>
-  <li><strong>Cone</strong>：Scoop 的模块、依赖与编译单位，相当于其他语言的 crate 或 module；<code>internal</code> 可见性即“同一 Cone 内可见”。见 <a href="modules.html">Cone、package 与 import</a>。</li>
-  <li><strong>命令名</strong>：本参考中的 <code>scoop …</code> 命令在 Windows 上写作 <code>sco …</code>，见<a href="../docs/install.html">快速开始</a>。</li>
-  <li><strong>未提及即不支持</strong>：Scoop 以 Kotlin 核心语法为基础。本参考没有描述的 Kotlin 特性（例如 <code>data class</code>、<code>lateinit</code>、型变修饰符、运行期反射）在 Scoop 中不存在；差异汇总见<a href="../docs/kotlin.html">对比 Kotlin</a>。</li>
-</ul>
+<section class="rule-group">
+<h2 id="conventions">分支与运算</h2>
+<dl class="rules">
+  <div data-terms="if guard when case enum 穷尽性 模式匹配 守卫 E0904">
+    <dt><a href="patterns.html#exhaustiveness"><code>when</code> 漏掉了哪个分支</a></dt>
+    <dd>带 <code>case</code> 的匹配必须覆盖全部可能值。带<a href="patterns.html#guards">附加条件</a>的分支不计入覆盖。</dd>
+  </div>
+  <div data-terms="for while in 循环 range break continue return end">
+    <dt><a href="expressions.html#ranges"><code>..</code> 与 <code>until</code></a></dt>
+    <dd><code>1..3</code> 包含 3，<code>1 until 3</code> 到 2 为止。<a href="expressions.html#for">遍历数组下标</a>可以写 <code>for (i in 0L until a.size)</code>。</dd>
+  </div>
+  <div data-terms="equals hash identity != !== 引用 相等 比较">
+    <dt><a href="operators.html#equality"><code>==</code> 与 <code>===</code></a></dt>
+    <dd><code>==</code> 可以比较<a href="values.html#equality">结构体的字段</a>。<code>===</code> 比较两个引用是否指向同一对象，不能直接用于值类型。</dd>
+  </div>
+  <div data-terms="operator infix 运算符 重载 += 求值顺序 优先级 短路">
+    <dt><a href="expressions.html#precedence">运算符优先级</a></dt>
+    <dd>乘法先于加法分组。对于 <code>a() + b() * c()</code>，三个函数仍按 <code>a</code>、<code>b</code>、<code>c</code> 的<a href="expressions.html#evaluation-order">顺序求值</a>。</dd>
+  </div>
+</dl>
+</section>
 
-<h2 id="program">程序的组成</h2>
-<p>一个 Scoop 程序由一个可执行 Cone 和它依赖的库 Cone 组成。最简单的程序是一个 <code>.scoop</code> 文件，<code>scoop run</code> 会把它当作只含这一个文件的可执行 Cone，并默认依赖核心库与标准库：</p>
-<pre><code class="language-scoop">fun main() {
-    val language = "Scoop"
-    println(f"Hello, ${language}!")
-}</code></pre>
-<pre><code class="language-sh">$ scoop run --release hello.scoop
-Hello, Scoop!</code></pre>
-<p>源文件由可选的 <code>package</code> 声明、若干 <code>import</code> 和顶层声明组成。顶层声明包括函数、属性、类型（<code>class</code>、<code>interface</code>、<code>object</code>、<code>struct</code>、<code>enum</code>）、<code>typealias</code> 与注解类。程序从唯一的 <code>main</code> 函数开始执行；进入 <code>main</code> 之前，所有需要运行期初始化的顶层属性已经按确定的顺序初始化完毕。入口签名、退出码与命令行参数见<a href="modules.html#entry">程序入口</a>。</p>
-<p>多文件项目使用带 <code>Cone.toml</code> 的 Cone 目录，用 <code>scoop new</code> 创建，详见<a href="modules.html#manifest">Cone 清单</a>与<a href="../guides/index.html">用户指南</a>。</p>
+<section class="rule-group">
+<h2 id="declarations">函数与对象</h2>
+<dl class="rules">
+  <div data-terms="fun vararg 参数 函数调用 重载 命名参数 扩展">
+    <dt><a href="functions.html#parameters">实参与形参</a></dt>
+    <dd>显式实参按调用处的书写顺序求值，即使使用了<a href="functions.html#named-arguments">命名实参</a>。省略的<a href="functions.html#defaults">默认参数</a>随后按声明顺序求值。</dd>
+  </div>
+  <div data-terms="lambda 匿名函数 var val 捕获 闭包 函数类型 ->">
+    <dt><a href="functions.html#captures">闭包能捕获什么</a></dt>
+    <dd>闭包按值捕获外层的 <code>val</code>。直接捕获局部 <code>var</code> 会报错，即使 <a href="functions.html#lambdas">lambda</a> 只读取它。</dd>
+  </div>
+  <div data-terms="class object interface companion open final override sealed 继承 属性 by 委托 构造函数">
+    <dt><a href="classes.html#inheritance">继承与覆写</a></dt>
+    <dd>要允许子类覆写一个普通方法，基类和该方法都应声明为 <code>open</code>。子类实现时写 <code>override</code>。</dd>
+  </div>
+  <div data-terms="泛型 where ref value requires 类型参数 不变性 上界">
+    <dt><a href="generics.html#bounds">泛型约束</a></dt>
+    <dd>类型参数有多个上界时，实参需要同时满足它们。<a href="generics.html#kind-bounds"><code>value</code> 和 <code>ref</code></a> 还能限制实参所属的类型类别。</dd>
+  </div>
+</dl>
+</section>
 
-<h2 id="sources">规范与版本</h2>
-<p>当前预发布版为 <a href="https://github.com/scoop-lang/scoop/releases/tag/v{{release}}">Scoop {{release}}</a>。本版统一了原生动态依赖的解析，修复了 GC 状态点问题，以及部分常量和默认参数触发的编译器内部错误。工具链与库分别发布，项目使用的库版本见 <code>Cone.lock</code>。</p>
-<p>语言和库 API 在预发布阶段仍可能调整。实现细节请查阅<a href="https://github.com/scoop-lang/scoop/tree/v{{release}}/docs/specs">本版规范</a>。支持的平台见<a href="modules.html#targets">构建目标</a>，版本切换与项目配置见<a href="../docs/install.html#toolchain-selection">快速开始</a>。</p>
+<section class="rule-group">
+<h2 id="execution">运行与资源</h2>
+<dl class="rules">
+  <div data-terms="scoop.core println print String StringBuilder 根包 默认导入">
+    <dt><a href="core.html">默认可用的声明</a></dt>
+    <dd>每个项目都可以直接用 <code>Option</code> 和 <a href="core.html#output"><code>println</code></a>。它们来自自动引入的 <code>scoop.core</code>。</dd>
+  </div>
+  <div data-terms="throw try catch finally exception use release close GC 关闭 资源释放">
+    <dt><a href="exceptions.html#try">异常与清理</a></dt>
+    <dd>正常返回或抛出异常都会执行 <code>finally</code>。对于需要关闭的资源，可以用 <a href="exceptions.html#use"><code>use</code></a> 限定使用范围。</dd>
+  </div>
+  <div data-terms="协程 suspend 挂起函数 lambda">
+    <dt><a href="concurrency.html#suspend"><code>suspend</code> 的调用位置</a></dt>
+    <dd>挂起函数只能从另一个挂起函数或挂起 lambda 中调用。<code>main</code> 是普通函数，可以用<a href="concurrency.html#event-loop">事件循环</a>启动挂起代码。</dd>
+  </div>
+  <div data-terms="协程 并发 异步 async await 取消">
+    <dt><a href="concurrency.html#structured">子任务与取消</a></dt>
+    <dd>子任务抛出取消以外的异常时，作用域会请求<a href="concurrency.html#cancellation">取消其他子任务</a>，等它们结束后再抛出异常。</dd>
+  </div>
+  <div data-terms="FFI C ABI Ptr FunPtr @unsafe @safe @extern 指针 函数指针 回调 链接">
+    <dt><a href="ffi.html#extern"><code>@Extern</code> 绑定 C 函数</a></dt>
+    <dd>原生符号和调用约定必须匹配。检查跨语言参数时，先核对<a href="ffi.html#c-types">类型映射</a>和<a href="ffi.html#clayout">内存布局</a>。</dd>
+  </div>
+</dl>
+</section>
+
+<section class="rule-group">
+<h2 id="program">项目与编译</h2>
+<dl class="rules">
+  <div data-terms="cone.toml cone.lock package import 依赖 模块 public private internal 可见性 名称查找 导入">
+    <dt><a href="modules.html#lookup">找不到声明</a></dt>
+    <dd><a href="modules.html#manifest">项目清单</a>决定可用的依赖，<a href="modules.html#imports">import</a> 决定当前文件能用哪些短名称。声明还要满足<a href="classes.html#visibility">可见性规则</a>。</dd>
+  </div>
+  <div data-terms="main args 退出码 argv target 入口 参数 单文件">
+    <dt><a href="modules.html#entry">程序入口</a></dt>
+    <dd><code>args[0L]</code> 是程序的启动路径，第一个用户参数在 <code>args[1L]</code>。入口可以返回 <code>Int</code> 作为进程退出码。</dd>
+  </div>
+  <div data-terms="@GenerateWith 注解 编译期 代码生成 codec 类型描述 编解码">
+    <dt><a href="annotations.html#generators">代码生成器</a></dt>
+    <dd><code>@GenerateWith</code> 指定生成器和待实现的接口。编译器会像检查手写方法一样检查生成的<a href="annotations.html#codecs">编解码方法</a>。</dd>
+  </div>
+  <div data-terms="@Test scoop.test 断言 单元测试 test-dependencies">
+    <dt><a href="testing.html#declaring">测试声明</a></dt>
+    <dd>用 <code>@Test</code> 标记用例。只供测试使用的库写在 <a href="testing.html#setup"><code>[test-dependencies]</code></a> 下。</dd>
+  </div>
+</dl>
+</section>
+
+<nav class="section-matches" aria-label="相关小节" hidden>
+  <strong>相关小节</strong>
+  {{reference-sections}}
+</nav>
+
+<h2 id="sources">版本与规范</h2>
+<p>以上规则对应 <a href="https://github.com/scoop-lang/scoop/tree/v{{release}}/docs/specs">Scoop {{release}} 规范</a>。查具体函数的参数和返回类型，请看<a href="../api/index.html">系统库 API</a>。项目依赖的实际版本记录在 <code>Cone.lock</code> 中。</p>
