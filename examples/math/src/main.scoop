@@ -1,10 +1,11 @@
-//! dep: scoop:scoop.math:0.1.0
+package dev.example
 
 import scoop.math.*
 
 fun factorial(n: Long): BigInteger {
     var result = BigInteger(1L)
-    for (i in 2L..n) result = result * BigInteger(i)
+    for (i in 2L..n)
+        result = result * BigInteger(i)
     return result
 }
 

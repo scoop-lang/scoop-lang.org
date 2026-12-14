@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "regex"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.regex" = "0.1.1"

@@ -1,0 +1,14 @@
+package dev.example
+
+import scoop.db.row.*
+
+struct User(@DbColumn(name = "user_id") val id: Long, val name: String) {
+    @GenerateWith("scoop.db", ["RowWriter<User>", "RowReader<User>"])
+    public companion object : RowWriter<User>, RowReader<User>
+}
+
+fun main() {
+    val row = Rows.encodeToRow(User(7L, "Ada"), User.Companion)
+    val user = Rows.decodeFromRow(row, User.Companion)
+    println(f"${user.id} · ${user.name}")
+}

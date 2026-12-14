@@ -12,8 +12,8 @@ also adds the reference chapter list from REFERENCE and previous/next links.
 the page). Fragments may embed verified examples from examples/ with
 ``{{example NAME}}`` (adds the recorded NAME.out when present) or
 ``{{example NAME nooutput}}``; NAME is looked up in examples/ and then in
-guides/examples/. ``{{root}}`` expands to the relative path of
-the site root.
+guides/examples/. Project examples use NAME/Cone.toml and NAME/src/main.scoop.
+``{{root}}`` expands to the site root and ``{{release}}`` to the toolchain version.
 """
 
 from __future__ import annotations
@@ -42,10 +42,28 @@ NAV = [
     ("guides", "guides/index.html", "用户指南"),
     ("tour", "docs/tour.html", "语言导览"),
     ("reference", "reference/index.html", "参考文档"),
-    ("kotlin", "docs/kotlin.html", "对比 Kotlin"),
-    ("internals", "docs/internals.html", "架构"),
+    ("libraries", "reference/stdlib.html", "常用库"),
     ("api", "api/index.html", "API 文档"),
 ]
+
+RELEASE = "0.1.0-alpha.3"
+
+# Book chapters corresponding to the former /guides/ui*.html URLs.
+BOOK_CHAPTERS = {
+    "ui": "",
+    "ui-layout": "part02-layout/ch05-containers.html",
+    "ui-state": "part03-state/ch08-state.html",
+    "ui-forms": "part04-input/ch13-forms.html",
+    "ui-focus-scroll": "part04-input/ch14-focus-keyboard.html",
+    "ui-interaction": "part04-input/ch15-pointer-gestures.html",
+    "ui-overlays": "part05-structure/ch18-overlays.html",
+    "ui-data": "part05-structure/ch20-data-display.html",
+    "ui-themes": "part06-appearance/ch21-themes.html",
+    "ui-custom": "part07-custom/ch23-element.html",
+    "ui-desktop": "part08-desktop/ch27-application.html",
+    "ui-testing": "part09-quality/ch30-testing.html",
+    "ui-project": "part10-project/ch34-payments.html",
+}
 
 # Reference chapters in reading order, grouped for the sidebar.
 REFERENCE = [
@@ -71,10 +89,10 @@ REFERENCE = [
         ],
     ),
     (
-        "标准库",
+        "库参考",
         [
             ("reference/core.html", "核心库 scoop.core"),
-            ("reference/stdlib.html", "库 Cone 一览"),
+            ("reference/stdlib.html", "系统库与常用库"),
             ("reference/testing.html", "测试库 scoop.test"),
         ],
     ),
@@ -96,24 +114,34 @@ def parse_meta(text: str) -> tuple[dict[str, str], str]:
 
 def render_example(match: re.Match[str]) -> str:
     name = match.group(1)
-    # Site examples come first; guide examples (e.g. UI programs) are a fallback.
-    folder = next(
-        (d for d in (EXAMPLES, GUIDE_EXAMPLES) if (d / f"{name}.scoop").is_file()), None
-    )
-    if folder is None:
-        raise FileNotFoundError(f"unknown example: {name}")
-    source = folder / f"{name}.scoop"
+    project = EXAMPLES / name
+    manifest = project / "Cone.toml"
+    setup = ""
+    if manifest.is_file():
+        source = project / "src/main.scoop"
+        setup = (
+            '<details class="example-setup"><summary>Cone.toml · 查看项目依赖</summary>'
+            f'<pre><code class="language-toml">{html.escape(manifest.read_text().rstrip())}</code></pre>'
+            '</details>'
+        )
+        label = "src/main.scoop"
+        output = EXAMPLES / f"{name}.out"
+    else:
+        source = EXAMPLES / f"{name}.scoop"
+        if not source.is_file():
+            source = GUIDE_EXAMPLES / source.name
+        label = source.name
+        output = source.with_suffix(".out")
     code = html.escape(source.read_text().rstrip())
-    output = folder / f"{name}.out"
     with_output = output.is_file() and not match.group(2)
     block = (
         f'<div class="codeblock{" has-output" if with_output else ""}">'
-        f'<div class="filename">{name}.scoop</div>'
+        f'<div class="filename">{label}</div>'
         f'<pre><code class="language-scoop">{code}</code></pre></div>'
     )
     if with_output:
         block += f'<div class="output">{html.escape(output.read_text().rstrip())}</div>'
-    return block
+    return setup + block
 
 
 def render_nav(active: str, root: str) -> str:
@@ -178,6 +206,7 @@ def build_page(page: Path, layout: str, out_dir: Path) -> None:
         .replace("{{description}}", html.escape(meta.get("description", "")))
         .replace("{{nav}}", render_nav(meta.get("nav", ""), root))
         .replace("{{content}}", body)
+        .replace("{{release}}", RELEASE)
         .replace("{{root}}", root)
     )
     target = out_dir / rel
@@ -227,7 +256,14 @@ def main() -> int:
     shutil.copytree(ASSETS, out_dir / "assets")
     shutil.copy2(ROOT / "install.sh", out_dir / "install.sh")
     shutil.copy2(ROOT / "install.ps1", out_dir / "install.ps1")
-    shutil.copytree(EXAMPLES, out_dir / "examples", ignore=shutil.ignore_patterns("*.out"))
+    shutil.copytree(
+        EXAMPLES, out_dir / "examples",
+        ignore=shutil.ignore_patterns("*.out", "target", "Cone.lock"),
+    )
+    for manifest in EXAMPLES.glob("*/Cone.toml"):
+        project = manifest.parent
+        # Preserve source downloads bookmarked before these examples became projects.
+        shutil.copy2(project / "src/main.scoop", out_dir / "examples" / f"{project.name}.scoop")
 
     result = subprocess.run(
         [
@@ -243,6 +279,14 @@ def main() -> int:
     )
     if result.returncode != 0:
         return result.returncode
+
+    for slug, chapter in BOOK_CHAPTERS.items():
+        url = f"https://book.scoop-lang.org/ui/{chapter}"
+        (out_dir / "guides" / f"{slug}.html").write_text(
+            '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+            f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={url}">'
+            f'<title>Scoop 图书</title><a href="{url}">阅读《Scoop UI 编程指南》</a></html>\n'
+        )
 
     if not args.no_api:
         api = args.api_docs or default_api_docs()

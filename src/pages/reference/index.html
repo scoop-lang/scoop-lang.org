@@ -1,9 +1,9 @@
-<!-- title: 参考文档; nav: reference; layout: reference; description: Scoop 参考文档：完整的语言参考（词法、类型、值类型、表达式、模式、函数、类、泛型、协程、模块、注解与 FFI）以及核心库和标准库参考。 -->
+<!-- title: 参考文档; nav: reference; layout: reference; description: 按主题查阅 Scoop 的语法、类型、模式匹配、协程、模块、原生互操作、系统库与常用库。 -->
 <h1>参考文档</h1>
-<p class="intro">本参考完整描述 Scoop 语言的语法与语义，以及随工具链发布的核心库和标准库。它按主题组织，适合查阅某条规则的准确含义；想先快速上手，请阅读<a href="../docs/tour.html">语言导览</a>和<a href="../guides/index.html">用户指南</a>。</p>
+<p class="intro">按主题查阅语言规则、库和工具链。第一次写 Scoop 程序，可以先看<a href="../docs/tour.html">语言导览</a>或<a href="../guides/index.html">用户指南</a>。</p>
 
 <h2 id="structure">文档结构</h2>
-<p>参考文档分为两部分。<strong>语言参考</strong>说明源码如何书写、类型如何检查、程序如何求值；<strong>标准库</strong>说明默认可用的核心库 <code>scoop.core</code>、各个库 Cone 的用途和测试库。每个类型与函数的完整签名请查阅由 <code>scoop doc</code> 生成的 <a href="../api/index.html">API 文档</a>。</p>
+<p><strong>语言参考</strong>说明代码的写法、类型检查和求值规则。<strong>库参考</strong>介绍核心库、测试库及按需添加的项目依赖。系统库中各个类型与函数的签名见 <a href="../api/index.html">API 文档</a>。</p>
 <div class="table-wrap"><table>
   <tr><th>章节</th><th>内容</th></tr>
   <tr><td><a href="lexical.html">词法结构</a></td><td>源文件编码、注释与文档注释、标识符、关键字、数值/字符/字符串字面量、f-string</td></tr>
@@ -22,7 +22,7 @@
   <tr><td><a href="annotations.html">注解与编译期能力</a></td><td>自定义注解、类型使用注解、文档注释、静态类型描述、用 <code>scoop.codec</code> 生成编解码方法、源码位置、编译期输入</td></tr>
   <tr><td><a href="ffi.html">原生互操作</a></td><td><code>@Extern</code>、<code>@Unsafe</code>、<code>@NoGC</code>、<code>@GCLeaf</code>、<code>Ptr</code>/<code>FunPtr</code>、C 布局、errno、native 源码与 Scoop ABI</td></tr>
   <tr><td><a href="core.html">核心库 scoop.core</a></td><td>默认导入的类型与函数：字符串、数组与列表、迭代、输出、资源、协程、原子类型等</td></tr>
-  <tr><td><a href="stdlib.html">库 Cone 一览</a></td><td>随工具链发布的库 Cone：集合与文本、平台与异步 I/O、HTTP、TLS、JSON、正则、命令行与终端、图形与桌面 UI</td></tr>
+  <tr><td><a href="stdlib.html">系统库与常用库</a></td><td>随工具链提供的四个系统库，以及从 registry 获取的 JSON、TOML、SQLite、HTTP、命令行和文档处理等库</td></tr>
   <tr><td><a href="testing.html">测试库 scoop.test</a></td><td>测试声明、断言、生命周期与 <code>scoop test</code></td></tr>
 </table></div>
 
@@ -48,5 +48,5 @@ Hello, Scoop!</code></pre>
 <p>多文件项目使用带 <code>Cone.toml</code> 的 Cone 目录，用 <code>scoop new</code> 创建，详见<a href="modules.html#manifest">Cone 清单</a>与<a href="../guides/index.html">用户指南</a>。</p>
 
 <h2 id="sources">规范与版本</h2>
-<p>本参考依据 Scoop 仓库 <a href="https://github.com/scoop-lang/scoop/tree/main/docs/specs"><code>docs/specs/</code></a> 中的语言、运行时与库规范，并以 release 2026-11-24 的工具链 <code>scoop 0.0.0-dev.20261124</code>（revision <code>f1bc9aa04</code>）的实际行为校对；Windows 目标相关的内容依据 revision <code>b0de03700</code> 的规范与 Windows 实施记录。规范面向实现者，包含 ABI、产物格式与编译器内部契约等细节；本参考面向使用者，省略这些内容并保留会影响程序含义的规则。二者不一致时以规范为准，并欢迎在 <a href="https://github.com/scoop-lang/scoop">GitHub</a> 上报告。</p>
-<p>Scoop 尚未发布正式版本，语言与库仍可能调整。当前发行包提供的目标为 macOS（<code>aarch64-apple-darwin</code>、<code>x86_64-apple-darwin</code>）、Linux（<code>x86_64-unknown-linux-gnu</code>、<code>x86_64-unknown-linux-musl</code>）与 Windows x64（<code>x86_64-pc-windows-msvc-ucrt</code>、<code>x86_64-w64-windows-llvm-mingw-ucrt</code>、<code>x86_64-w64-windows-llvm-mingw-msvcrt</code>），各目标的区别见<a href="modules.html#targets">构建目标</a>，安装方式见<a href="../docs/install.html">快速开始</a>。</p>
+<p>当前预发布版为 <a href="https://github.com/scoop-lang/scoop/releases/tag/v{{release}}">Scoop {{release}}</a>。本版统一了原生动态依赖的解析，修复了 GC 状态点问题，以及部分常量和默认参数触发的编译器内部错误。工具链与库分别发布，项目使用的库版本见 <code>Cone.lock</code>。</p>
+<p>语言和库 API 在预发布阶段仍可能调整。实现细节请查阅<a href="https://github.com/scoop-lang/scoop/tree/v{{release}}/docs/specs">本版规范</a>。支持的平台见<a href="modules.html#targets">构建目标</a>，版本切换与项目配置见<a href="../docs/install.html#toolchain-selection">快速开始</a>。</p>

@@ -30,8 +30,9 @@
   <tr><td><code>scoopc</code></td><td>单 Cone 编译器：一次只编译一个 Cone，只消费命令行显式给出的依赖产物，不读取上游源码。</td></tr>
   <tr><td><code>scoop-link</code></td><td>把一组 <code>.slib</code> 产物与运行时链接成可执行文件。</td></tr>
   <tr><td><code>scoop-lsp</code></td><td>语言服务器，复用编译器前端的语义查询，提供诊断、补全、导航和重构。</td></tr>
+  <tr><td><code>scoop api</code></td><td>查询本地 API 文档，按名称查找符号并显示声明。</td></tr>
   <tr><td><code>scoop example</code></td><td>随工具链分发的外部子命令，按主题或关键词查询离线示例。</td></tr>
-  <tr><td><code>lldb</code> / <code>lldb-dap</code></td><td>随工具包分发的原生调试器与 VS Code 调试适配器，读取编译器生成的调试信息与 Scoop 类型展示。</td></tr>
+  <tr><td><code>scoop-lldb</code> / <code>scoop-lldb-dap</code></td><td>随工具包分发的原生调试器与 VS Code 调试适配器，读取编译器生成的调试信息与 Scoop 类型展示。</td></tr>
 </table></div>
 
 <h2 id="slib">.slib 产物与缓存</h2>
@@ -41,7 +42,7 @@
   <li>版本要求在编译前由 PM 解析并写入 <code>Cone.lock</code>；<code>scoopc</code>、链接器与 runtime 消费静态精确图，不再求解版本；</li>
   <li>一个最终程序内，同一个 <code>group:name</code> 只有一个版本和一个来源；workspace 中不同根程序可以有不同选择；</li>
   <li>缓存只判断“输入是否变化”：未变化且结果存在时直接复用，不回读产物做额外复核；</li>
-  <li>标准库以预编译 <code>.slib</code> 随工具链发布，普通应用不需要重新编译它们。</li>
+  <li><a href="../reference/stdlib.html#core">四个系统库</a>以预编译的 <code>.slib</code> 随各目标包发布。其他库可以通过 registry 获取源码和所需的目标归档。</li>
 </ul>
 <p>源码缓存与编译缓存分别管理：Git/registry 源码默认共享在 <code>~/.scoop/packages/</code>，构建结果保存在项目输出和 Cone 构建缓存中。普通构建优先复用相容的锁定选择；<code>scoop pm update</code> 请求更新版本，<code>--locked</code> 禁止改变锁定选择，<code>--frozen</code> 同时禁止联网。详见<a href="install.html#manifest">Cone.toml 与依赖</a>及<a href="../guides/registry.html">registry 指南</a>。</p>
 

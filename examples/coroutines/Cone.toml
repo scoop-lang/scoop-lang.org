@@ -1,0 +1,11 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "coroutines"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.std" = "0.1.0"
+"scoop:scoop.asyncio" = "0.1.1"

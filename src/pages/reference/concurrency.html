@@ -76,7 +76,8 @@ fun main() {
   <tr><td><code>suspendCancellableCoroutine(registration)</code></td><td>能被所属任务取消的挂起点</td></tr>
 </table></div>
 <p>使用这些 API 需要一个驱动协程的事件循环。<code>scoop.asyncio</code> 用 <code>eventLoop()</code> 创建 <code>PlatformEventLoop</code>（可传入配置 lambda 选择阻塞线程池），它的 <code>run</code> 是同步的根入口：它建立根作用域并以它为接收者运行正文，到根正文和全部子任务完成后返回。</p>
-<pre><code class="language-scoop">//! dep: scoop:scoop.asyncio:0.1.0
+<p>本节和下一节的示例共用<a href="stdlib.html#platform">异步项目的 Cone.toml</a>。在 <code>src/main.scoop</code> 中一次保存一个示例，用 <code>scoop run . --release</code> 运行。</p>
+<pre data-project="coroutines"><code class="language-scoop">package dev.example
 
 import scoop.asyncio.*
 import scoop.time.Duration
@@ -105,7 +106,7 @@ fun main() {
 
 <h3 id="cancellation">取消</h3>
 <p>取消是<strong>协作式</strong>的：<code>cancel()</code> 向任务及其后代发出请求，被取消的任务在检查点（<code>ensureActive()</code>、可取消的挂起操作，如事件循环的 <code>sleep</code> 与 I/O）抛出 <code>CancellationException</code>，<code>finally</code> 照常执行。正在执行的普通代码不会被抢占，原始的 <code>suspendCoroutine</code> 也不会自动观察取消。</p>
-<pre><code class="language-scoop">//! dep: scoop:scoop.asyncio:0.1.0
+<pre data-project="coroutines"><code class="language-scoop">package dev.example
 
 import scoop.asyncio.*
 import scoop.time.Duration

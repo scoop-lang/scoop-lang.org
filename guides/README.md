@@ -1,27 +1,27 @@
 ---
 title: 用户指南
 nav_title: 目录
-description: 按任务学习 Scoop：语言基础、项目开发与源码 registry 发布。
+description: 安装 Scoop，编写第一个程序，添加项目依赖，发布和维护自己的库。
 permalink: /index.html
 order: 0
 ---
 
 # 用户指南
 
-这里整理面向 Scoop 使用者的操作指南，包含可执行的示例、使用流程和常见问题。还没有安装工具链时，先从[快速开始](../docs/install.html)准备运行环境。指南中的 `scoop` 命令在 Windows 上写作 `sco`。语言与核心库的完整规则见[参考文档](../reference/index.html)，运行时和编译产物的实现合同见[语言规范](https://github.com/scoop-lang/scoop/tree/main/docs/specs)。
+第一次使用 Scoop，可以先按[快速开始](../docs/install.html)安装工具链。下面的指南从一个源文件开始，逐步介绍项目、依赖和发布。Windows 上的主命令是 `sco`。
 
-完整的拟写主题、章节范围、现有材料与优先级见[用户文档大纲与编写计划]({{ '/outline.html' | relative_url }})。以下仅列已完成的指南。
+## 编写程序
 
-## 学习语言
+- 跟着[语言基础]({{ '/language-basics.html' | relative_url }})写一个文本统计程序，练习变量、函数、分支与循环。
+- 通过[语言导览](../docs/tour.html)中的示例学习值类型、模式匹配、可选值、泛型和协程。
+- 熟悉 Kotlin 的读者可以先看[语法差异](../docs/kotlin.html)，也可以系统阅读[《Scoop 程序设计》](https://book.scoop-lang.org/programming/)。
 
-- [语言基础]({{ '/language-basics.html' | relative_url }})：从变量、数值和字符串开始，掌握函数、分支、循环和程序入口，完成一个文本统计程序。
-- [语言导览](../docs/tour.html)：通过现有官网的完整示例继续了解值类型、Option、泛型、对象和异步程序。
+## 使用和发布库
 
-## 开发桌面 UI
+- [创建带测试的项目](../docs/install.html#project)，再[添加第一个 JSON 依赖](../docs/install.html#manifest)。
+- 根据任务查找[系统库与常用库](../reference/stdlib.html)，在[官方 registry](https://registry.scoop-lang.org/index.html) 核对可用版本和目标平台。
+- 按照[发布指南]({{ '/registry.html' | relative_url }})打包一个库，建立本地 registry，再从另一个项目下载并运行它。
 
-- [UI 教程]({{ '/ui.html' | relative_url }})：从第一个窗口开始，依次学习布局、状态、表单、焦点与滚动、弹层与导航、数据展示、主题与样式、自绘元素、桌面集成和测试，最后完成一个综合数据应用。
-- [触摸、手势与无障碍]({{ '/ui-interaction.html' | relative_url }})以卡片翻页和自绘复选框演示怎样让触屏、键盘和系统读屏器操作同一份数据。
+## 查阅资料
 
-## 发布与分发
-
-- [如何组织和发布 registry]({{ '/registry.html' | relative_url }})：组织源码包与版本索引，部署静态 registry，并让消费者下载、编译和更新依赖。
+[语言参考](../reference/index.html)说明每条语法规则的含义。[系统库 API 文档](../api/index.html)列出类型、函数和用法。完整教程收录在 [Scoop 图书](https://book.scoop-lang.org/)，界面开发见[《Scoop UI 编程指南》](https://book.scoop-lang.org/ui/)。

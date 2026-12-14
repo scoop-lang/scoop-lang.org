@@ -2,7 +2,7 @@
 """Type-check the Scoop code blocks embedded in the reference pages.
 
 Every ``<pre><code class="language-scoop">`` block in src/pages/reference is
-checked with ``scoop check`` as an independent single-file program:
+checked with ``scoop check``, by default as an independent single-file program:
 
 * a block that declares ``fun main`` is checked as written;
 * otherwise it is first checked as top-level declarations (with an empty
@@ -14,6 +14,7 @@ The ``<pre>`` element may carry ``data-check``:
   fail in both forms;
 * ``data-check="skip"`` — not checked (manifest snippets, multi-file Cones,
   native libraries, fragments that need surrounding context).
+* ``data-project="NAME"`` — check as src/main.scoop with examples/NAME/Cone.toml.
 
 Requires `scoop` on PATH.
 """
@@ -38,6 +39,7 @@ BLOCK_RE = re.compile(
     re.DOTALL,
 )
 CHECK_RE = re.compile(r'data-check="(\w+)"')
+PROJECT_RE = re.compile(r'data-project="([\w-]+)"')
 MAIN_RE = re.compile(r"^\s*(?:suspend\s+)?fun\s+main\s*\(", re.MULTILINE)
 
 
@@ -46,15 +48,23 @@ def blocks(page: Path):
     for match in BLOCK_RE.finditer(text):
         mode = CHECK_RE.search(match.group("attrs"))
         line = text.count("\n", 0, match.start()) + 1
-        yield line, mode.group(1) if mode else "auto", html.unescape(match.group("code"))
+        project = PROJECT_RE.search(match.group("attrs"))
+        yield line, mode.group(1) if mode else "auto", html.unescape(match.group("code")), (
+            project.group(1) if project else None
+        )
 
 
-def check(scoop: str, workdir: Path, name: str, source: str) -> tuple[bool, str]:
+def check(scoop: str, workdir: Path, name: str, source: str, project: str | None) -> tuple[bool, str]:
     directory = workdir / name
     directory.mkdir()
-    (directory / "main.scoop").write_text(source)
+    if project:
+        shutil.copy2(ROOT / "examples" / project / "Cone.toml", directory)
+        (directory / "src").mkdir()
+        (directory / "src/main.scoop").write_text(source)
+    else:
+        (directory / "main.scoop").write_text(source)
     result = subprocess.run(
-        [scoop, "check", "main.scoop"],
+        [scoop, "check", "." if project else "main.scoop"],
         cwd=directory,
         capture_output=True,
         text=True,
@@ -70,10 +80,10 @@ def candidates(code: str) -> list[str]:
     return [f"{code}\n\nfun main() {{}}\n", f"fun main() {{\n{indented}\n}}\n"]
 
 
-def run_block(scoop: str, workdir: Path, key: str, mode: str, code: str) -> str | None:
+def run_block(scoop: str, workdir: Path, key: str, mode: str, code: str, project: str | None) -> str | None:
     errors = []
     for index, source in enumerate(candidates(code)):
-        ok, stderr = check(scoop, workdir, f"{key}_{index}", source)
+        ok, stderr = check(scoop, workdir, f"{key}_{index}", source, project)
         if ok:
             return "unexpectedly compiled" if mode == "error" else None
         errors.append(stderr)
@@ -97,19 +107,19 @@ def main() -> int:
 
     jobs = []
     for page in pages:
-        for line, mode, code in blocks(page):
+        for line, mode, code, project in blocks(page):
             if mode != "skip":
-                jobs.append((page.stem, line, mode, code))
+                jobs.append((page.stem, line, mode, code, project))
 
     failures = 0
     with tempfile.TemporaryDirectory(prefix="scoop-reference-") as tmp:
         workdir = Path(tmp)
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futures = [
-                pool.submit(run_block, scoop, workdir, f"{page}_{line}", mode, code)
-                for page, line, mode, code in jobs
+                pool.submit(run_block, scoop, workdir, f"{page}_{line}", mode, code, project)
+                for page, line, mode, code, project in jobs
             ]
-            for (page, line, mode, code), future in zip(jobs, futures):
+            for (page, line, mode, code, _), future in zip(jobs, futures):
                 error = future.result()
                 if error is None:
                     continue
