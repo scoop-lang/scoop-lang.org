@@ -1,6 +1,6 @@
 <!-- title: 语言导览; nav: tour; layout: docs; description: 通过可运行的示例系统了解 Scoop：值类型、模式匹配、Option、类与接口、泛型、闭包、协程与 FFI。 -->
 <h1>语言导览</h1>
-<p class="intro">这份导览通过一组可运行的小程序介绍 Scoop 的主要特性。每段代码都附有实际运行输出，你可以把它保存为 <code>.scoop</code> 文件，用 <code>scoop run</code> 运行。如果你熟悉 Kotlin，大部分语法会很眼熟；差异集中整理在<a href="kotlin.html">对比 Kotlin</a>一页。</p>
+<p class="intro">这些小程序从值类型和模式匹配讲到协程与原生互操作。单文件示例按文件名保存，用 <code>scoop run 文件名.scoop --release</code> 运行。遇到可展开的 <code>Cone.toml</code>，请将清单和 <code>src/main.scoop</code> 放到同一个项目中，运行 <code>scoop run . --release</code>。详见<a href="install.html#manifest">添加项目依赖</a>。</p>
 
 <h2 id="basics">基础</h2>
 <p>程序从 <code>fun main()</code> 开始。<code>val</code> 声明不可重新赋值的绑定，<code>var</code> 声明可变变量；类型可以省略，由编译器推断。<code>if</code>、<code>when</code> 和 <code>try</code> 都是表达式。</p>
@@ -43,7 +43,7 @@
 </ul>
 
 <h2 id="option">Option：没有 null</h2>
-<p>Scoop 没有运行期 <code>null</code>。<code>T?</code> 只是核心库 <code>enum Option&lt;T&gt; { Some(T), None }</code> 的语法糖，Kotlin 的空安全运算符照常使用：</p>
+<p>Scoop 用 <code>Some</code> 和 <code>None</code> 表示值的存在与缺失。<code>T?</code> 只是核心库 <code>enum Option&lt;T&gt; { Some(T), None }</code> 的语法糖，Kotlin 的空安全运算符照常使用：</p>
 {{example options}}
 <ul>
   <li><code>a?.b</code>：<code>a</code> 为 <code>Some(v)</code> 时得到 <code>Some(v.b)</code>，否则为 <code>None</code>；</li>
@@ -156,4 +156,5 @@ private class CalculatorTests {
 <p><code>scoop test</code> 运行选中的用例并逐项报告结果；断言库还提供前后置钩子、忽略标记等功能，见 <code>scoop.test</code> 的 <a href="../api/index.html">API 文档</a>。</p>
 
 <h2 id="more">继续深入</h2>
+<p>如果你用过 Kotlin，可以查阅<a href="kotlin.html">语法差异</a>。想按章节学习，可以阅读<a href="https://book.scoop-lang.org/programming/">《Scoop 程序设计》</a>。</p>
 <p>这份导览只覆盖了常用部分。属性委托、接口委托、<code>inner class</code>、匿名 object、task-local 上下文参数 <code>context(name: T)</code>、文档注释、原子类型与内存序、<code>MaybeUninit&lt;T&gt;</code> 等特性，请阅读<a href="../reference/index.html">参考文档</a>；面向实现者的完整合同见 <a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-SPEC.md">Scoop 语言规范</a>。</p>

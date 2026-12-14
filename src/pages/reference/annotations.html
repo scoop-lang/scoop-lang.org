@@ -105,7 +105,8 @@ public interface ValueDecoder&lt;T&gt; {
     public fun decode(decoder: Decoder): T
 }</code></pre>
 <p>要为 <code>User</code> 生成编解码方法，在实际实现接口的 companion 或独立 codec 类型上标注 <code>@GenerateWith</code>。下面的 <code>User.Companion</code> 声明了两个接口，并用 <code>"scoop.codec"</code> 为它们生成 <code>encode</code> 和 <code>decode</code>。只需要一个方向时，只声明并选择对应的接口。</p>
-<pre><code class="language-scoop">//! dep: scoop:scoop.json:0.1.0
+<p>在项目中添加 <a href="stdlib.html#usage"><code>scoop.json</code> 依赖</a>后，将示例保存到 <code>src/main.scoop</code>。</p>
+<pre data-project="json"><code class="language-scoop">package dev.example
 
 import scoop.json.*
 
@@ -209,4 +210,4 @@ fun main() {
 
 <h2 id="generators">代码生成器</h2>
 <p>核心库注解 <code>@GenerateWith</code> 的第一个参数是生成器名，第二个参数是字符串数组，每项写出实现者已声明或继承的完整接口类型，如 <code>"ValueDecoder&lt;User&gt;"</code>。构建时，生成器返回普通 Scoop 方法体，由编译器在实现者的作用域内检查。</p>
-<p>使用工具链自带的生成器时，<code>scoopc</code> 会在自己的目录中自动找到对应的程序。<code>scoop.codec</code> 对应 <code>scoop-codec-generator</code>，用来生成编解码方法。<code>scoop.cli</code> 对应 <code>scoop-cli-generator</code>，为 <code>CliArguments&lt;T&gt;</code> 生成参数布局和绑定方法。见<a href="stdlib.html#tools">命令行示例</a>和<a href="https://github.com/scoop-lang/scoop/blob/main/docs/milestone47/PROTOCOL.md">自定义生成器协议</a>。</p>
+<p>使用工具链自带的生成器时，<code>scoopc</code> 会在自己的目录中自动找到对应的程序。<code>scoop.codec</code> 对应 <code>scoop-codec-generator</code>，用来生成编解码方法。<code>scoop.cli</code> 对应 <code>scoop-cli-generator</code>，为 <code>CliArguments&lt;T&gt;</code> 生成参数布局和绑定方法。<code>scoop.db</code> 对应 <code>scoop-db-generator</code>，为结构体生成数据库行的读写方法。见<a href="stdlib.html#database">数据库示例</a>、<a href="stdlib.html#tools">命令行示例</a>和<a href="https://github.com/scoop-lang/scoop/blob/main/docs/milestone47/PROTOCOL.md">自定义生成器协议</a>。</p>

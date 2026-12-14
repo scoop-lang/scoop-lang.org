@@ -1,178 +1,92 @@
-<!-- title: Scoop; nav: home; description: Scoop 是一门静态类型、编译到原生代码的编程语言：Kotlin 风格的语法，真正的值类型，单态化泛型，LLVM 后端与精确移动 GC，并自带声明式原生桌面 UI。 -->
-<div class="notice" role="note">
-  <p>这里是 <strong>Scoop 编程语言</strong>的官网。如果你在找 Windows 命令行包管理器 Scoop，请访问 <a href="https://scoop.sh/">scoop.sh</a>。</p>
-  <p lang="en">This is the home of the <strong>Scoop programming language</strong>. Looking for the Scoop package manager for Windows? Visit <a href="https://scoop.sh/">scoop.sh</a>.</p>
-</div>
-
+<!-- title: Scoop; nav: home; description: Scoop 是一门编译到原生代码的静态类型语言，采用 Kotlin 风格的语法，支持值类型、模式匹配和结构化并发。安装工具链，运行示例，查找项目需要的库。 -->
 <section class="hero">
   <div>
-    <span class="eyebrow">开发预览 · 0.x</span>
-    <h1>熟悉的语法，<br><span class="grad">原生的性能。</span></h1>
-    <p class="lead">Scoop 是一门静态类型、编译到原生代码的编程语言。它以 Kotlin 的核心语法为基础，加入真正的值类型（<code>struct</code> / <code>enum</code> / tuple）与模式匹配，泛型采用单态化，经 LLVM 生成机器码，并由带分代 Immix GC 的 C 运行时托管内存。工具链自带声明式的原生桌面 UI 框架，同一份代码运行在 macOS、Linux 与 Windows 上。</p>
+    <a class="eyebrow" href="https://github.com/scoop-lang/scoop/releases/tag/v{{release}}">Scoop {{release}} · 预发布说明 ↗</a>
+    <h1>用熟悉的语法，<br><span class="grad">写原生程序。</span></h1>
+    <p class="lead">Scoop 是一门静态类型编程语言。它沿用 Kotlin 的核心语法，支持值类型、模式匹配和结构化并发，通过 LLVM 编译成原生代码。</p>
     <div class="actions">
       <a class="btn btn-primary" href="docs/install.html">快速开始 →</a>
       <a class="btn btn-ghost" href="docs/tour.html">语言导览</a>
     </div>
-    <div class="meta">支持 macOS (AArch64 / x86-64)、Linux (x86-64，glibc / musl) 与 Windows (x64，MSVC / LLVM-MinGW) · LLVM 22.1</div>
+    <p class="meta">可在 macOS、Linux 和 Windows 上开发<br><a href="reference/modules.html#targets">查看全部 12 个构建目标，包括 iOS 和鸿蒙 →</a></p>
   </div>
-  <div>
-    {{example hero}}
+  <div class="hero-example">
+    {{example order}}
   </div>
 </section>
 
-<section class="section band">
-  <h2>为什么选择 Scoop</h2>
-  <p class="sub">保留 Kotlin 优雅、表达力强的写法，去掉平台包袱，换来可预测的内存布局与原生二进制。</p>
+<section class="section band highlights" aria-label="语言特性">
   <div class="grid grid-3">
-    <div class="card"><div class="icon">🧊</div><h3>真正的值类型</h3><p><code>struct</code>、带载荷的 <code>enum</code> 和 tuple 都是不可变、无 identity 的值，内联存储、按值复制，数组中连续排布，不再为小对象付出堆分配的代价。</p></div>
-    <div class="card"><div class="icon">🧩</div><h3>强大的模式匹配</h3><p><code>when</code> 支持 enum 变体、tuple、struct 的嵌套解构、guard 与穷尽性检查，未覆盖的情况在编译期给出可读的反例。</p></div>
-    <div class="card"><div class="icon">🛡️</div><h3>没有 null</h3><p><code>T?</code> 是 <code>Option&lt;T&gt;</code> 的语法糖，<code>?.</code>、<code>?:</code>、<code>!!</code> 照常可用；<code>T??</code> 与 <code>T?</code> 是不同类型，语义精确。</p></div>
-    <div class="card"><div class="icon">⚡</div><h3>单态化泛型 + LLVM</h3><p>每组具体类型实参生成专门代码，避免类型擦除带来的装箱；LLVM 后端完成优化并支持跨 Cone 内联。值转换为接口或 <code>Any</code> 时仍按语言规则装箱。</p></div>
-    <div class="card"><div class="icon">♻️</div><h3>精确移动 GC</h3><p>C 运行时提供精确根、写屏障与分代 Immix 收集；原生资源通过 <code>close</code>、<code>use</code> 或 <code>useAsync</code> 确定性关闭，<code>release</code> 块提供尽力而为的回收清理。</p></div>
-    <div class="card"><div class="icon">🔌</div><h3>直接的 C FFI</h3><p><code>@Extern</code> 绑定 C 函数和全局变量，<code>@CLayout</code>、<code>Ptr&lt;T&gt;</code>、<code>FunPtr&lt;F&gt;</code> 描述原生内存，<code>@Unsafe</code> 明确标出不安全边界。</p></div>
+    <a href="reference/values.html"><span class="tag">struct · enum</span><h2>按值存储数据</h2><p>用结构体组合字段，用枚举表示不同情况。甜筒只需记录口味，杯装还可以记录球数。</p></a>
+    <a href="reference/patterns.html"><span class="tag">when · case</span><h2>让编译器检查分支</h2><p>匹配订单时直接取出口味和球数。如果新增一种包装，编译器会指出哪些分支需要补齐。</p></a>
+    <a href="reference/option.html"><span class="tag">Option&lt;T&gt; · T?</span><h2>在类型里标明可选值</h2><p>订单备注可以写成 <code>String?</code>。用 <code>?.</code> 获取备注长度，没写备注时用 <code>?:</code> 给出默认值。</p></a>
   </div>
 </section>
 
-<section class="section">
-  <h2>写起来是这样的</h2>
-  <p class="sub">以下每段代码都用当前工具链实际编译运行过。</p>
+<section class="section" id="examples">
+  <h2>从一个文件开始</h2>
+  <p class="sub">按文件名保存示例，运行 <code>scoop run 文件名.scoop</code>。Windows 上用 <code>sco</code>。</p>
   <div class="showcase">
     <div class="tabs">
-      <button class="tab active" type="button"><strong>Hello, Scoop</strong><span>最小的程序</span></button>
-      <button class="tab" type="button"><strong>值类型与解构</strong><span>struct、副本更新、tuple</span></button>
-      <button class="tab" type="button"><strong>Option</strong><span>没有 null 的空安全</span></button>
-      <button class="tab" type="button"><strong>JSON</strong><span>类型化 codec</span></button>
-      <button class="tab" type="button"><strong>异步 HTTP 服务</strong><span>结构化并发 + 平台事件循环</span></button>
-      <button class="tab" type="button"><strong>桌面 UI</strong><span>组件、状态与主题</span></button>
-      <button class="tab" type="button"><strong>测试</strong><span>scoop test</span></button>
+      <button class="tab active" type="button"><strong>集合与闭包</strong><span>筛选分数，统计词频</span></button>
+      <button class="tab" type="button"><strong>值类型与解构</strong><span>更新坐标，保留原值</span></button>
+      <button class="tab" type="button"><strong>可选值</strong><span>区分用户不存在和邮箱未填写</span></button>
+      <button class="tab" type="button"><strong>泛型</strong><span>为不同类型复用同一段逻辑</span></button>
+      <button class="tab" type="button"><strong>调用 C 函数</strong><span>绑定原生符号，标出调用边界</span></button>
     </div>
     <div>
-      <div class="panel active">{{example hello nooutput}}
-<pre><code class="language-sh">$ scoop run hello.scoop --release
-Hello, Scoop!</code></pre></div>
+      <div class="panel active">{{example collections}}</div>
       <div class="panel">{{example structs}}</div>
       <div class="panel">{{example options}}</div>
-      <div class="panel">{{example json}}</div>
-      <div class="panel">{{example http_server nooutput}}
-<pre><code class="language-sh"># Terminal 1
-$ scoop run --release http_server.scoop
-
-# Terminal 2
-$ curl 'http://127.0.0.1:8080/greet?name=Scoop'
-{"message":"Hello, Scoop!"}</code></pre></div>
-      <div class="panel">{{example ui-counter-layout nooutput}}
-<pre><code class="language-sh">$ scoop run --release ui-counter-layout.scoop
-# 打开一个窗口：标题 Counter、点击次数和 -1 / +1 / Reset 三个按钮</code></pre></div>
-      <div class="panel">
-<div class="codeblock"><div class="filename">tests/calculator.scoop</div><pre><code class="language-scoop">package examples.testing
-
-import scoop.test.*
-
-@Test
-private class CalculatorTests {
-    @Test
-    fun `division returns a value`() {
-        assertEquals(6, divide(42, 7))
-        assertTrue(divide(42, 7) > 0)
-    }
-
-    @Test
-    fun `zero count reports the reason`() {
-        val error = assertFailsWith&lt;IllegalArgumentException&gt; { divide(42, 0) }
-        assertEquals(Some("count must not be zero"), error.message)
-    }
-}</code></pre></div>
-<pre><code class="language-sh">$ scoop test --release
-assertions
-  examples.testing.CalculatorTests [passed]
-    division returns a value (tests/calculator.scoop:7:5) passed (2000 ns)
-    zero count reports the reason (tests/calculator.scoop:13:5) passed (91000 ns)
-1 containers, 2 tests: 2 passed, 0 failed, 0 ignored, 0 not run</code></pre></div>
+      <div class="panel">{{example generics}}</div>
+      <div class="panel">{{example ffi}}</div>
     </div>
   </div>
 </section>
 
-
-<section class="section band">
-  <h2>原生桌面 UI</h2>
-  <p class="sub">随工具链发布的声明式 UI 框架：保留身份的组件、细粒度状态与四套主题，界面由 Skia 自绘，窗口、菜单与托盘使用系统原生实现。</p>
-  <div class="ui-intro">
-    <div>
-      <ul class="checks">
-        <li><strong>组件即 class</strong>：<code>render()</code> 返回不可变的 View，成员 <code>State</code> 被写入时只重绘依赖它的组件，模型与 SwiftUI、Jetpack Compose 相近。</li>
-        <li><strong>开箱的控件库</strong>：按钮、输入框、选择器、表单校验、滚动与虚拟列表、Popover、Dialog、菜单、Toast、Tabs、表格、多列树、日历与图表。</li>
-        <li>控件支持<strong>触摸、手势与无障碍</strong>。除了轻点、长按和拖动，自绘内容还可以响应捏合与旋转。键盘和系统读屏器也能操作同一组控件。见<a href="guides/ui-interaction.html">手势翻页示例</a>。</li>
-        <li><strong>四套主题预设</strong>：macOS、Material、Fluent 与 shadcn，支持浅色、深色与跟随系统，可定制 tokens 与局部样式。</li>
-        <li><strong>完整的桌面集成</strong>：多窗口、原生菜单与窗框、文件对话框、Dock／任务栏、系统托盘，后台任务与 UI 线程协同。</li>
-        <li><strong>可测试、可分发</strong>：状态测试与窗口测试由 <code>scoop test</code> 运行，<code>scoop bundle</code> 打包为 macOS app、deb／rpm／AppImage 或 NSIS／MSI。</li>
-      </ul>
-      <p class="platforms">macOS（Metal）· Linux GNU（Wayland / X11，EGL）· Windows（D3D12）</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="guides/ui.html">UI 教程 →</a>
-        <a class="btn btn-ghost" href="guides/ui-project.html">综合项目</a>
-      </div>
-    </div>
-    <figure class="shot">
-      <img src="guides/images/ui/ui-project-step4.png" width="800" height="600" loading="lazy" alt="用 Scoop UI 编写的 Payments 应用：统计卡片、柱状图、可筛选的表格，以及带撤销按钮的删除提示">
-      <figcaption>UI 教程综合项目：带统计、图表、筛选表格与撤销提示的数据应用</figcaption>
-    </figure>
+<section class="section band" id="libraries">
+  <h2>项目里常用的库</h2>
+  <p class="sub">每个目标包都包含核心库、标准库、平台库和测试库。<br>把需要的其他库写进 <code>Cone.toml</code>，包管理器会在首次构建时下载。</p>
+  <div class="grid grid-3">
+    <a class="card" href="reference/stdlib.html#data"><span class="tag">scoop.json · scoop.toml</span><h3>数据与配置</h3><p>用同一份类型定义读写 JSON 和 TOML，按字段生成编解码方法。</p></a>
+    <a class="card" href="reference/stdlib.html#database"><span class="tag">scoop.db.sqlite</span><h3>SQLite 数据库</h3><p>在事务里执行 SQL，把查询结果逐行读成 Scoop 结构体。</p></a>
+    <a class="card" href="reference/stdlib.html#net"><span class="tag">scoop.http.client · scoop.http.server</span><h3>HTTP 客户端与服务端</h3><p>发送 HTTP 请求，编写路由，处理 JSON 消息和事件流。</p></a>
+    <a class="card" href="reference/stdlib.html#platform"><span class="tag">scoop.asyncio</span><h3>异步 I/O</h3><p>用协程等待计时器、读写文件或建立网络连接，在同一作用域内管理子任务。</p></a>
+    <a class="card" href="reference/stdlib.html#documents"><span class="tag">scoop.markdown · scoop.handlebars</span><h3>文档与模板</h3><p>解析 Markdown，生成 HTML，或用 Handlebars 模板渲染数据。</p></a>
+    <a class="card" href="reference/stdlib.html#tools"><span class="tag">scoop.cli · scoop.terminal</span><h3>命令行工具</h3><p>从参数声明生成帮助信息，读取按键，在终端输出带样式的文本。</p></a>
   </div>
-  <div class="grid grid-4 ui-topics">
-    <a class="card" href="guides/ui-layout.html"><span class="tag">布局与状态</span><h3>从 Counter 开始</h3><p>row／column／stack、约束与排版；State、Binding 与 Store 管理数据流。</p></a>
-    <a class="card" href="guides/ui-forms.html"><span class="tag">交互</span><h3>表单、焦点与弹层</h3><p>文本输入与校验、Tab 与快捷键、Popover、Dialog、菜单与侧栏导航。</p></a>
-    <a class="card" href="guides/ui-themes.html"><span class="tag">外观</span><h3>主题与自绘</h3><p>切换和定制主题；用 Element 与 Canvas 自己绘制控件、弹层和容器。</p></a>
-    <a class="card" href="guides/ui-desktop.html"><span class="tag">桌面</span><h3>多窗口与原生能力</h3><p>应用根、多窗口、原生菜单与窗框、托盘、后台任务和 UI 测试。</p></a>
+  <div class="more-links">
+    <a href="reference/stdlib.html">查看常用库和示例 →</a>
+    <a href="https://registry.scoop-lang.org/index.html">浏览官方 registry ↗</a>
   </div>
 </section>
 
-<section class="section">
-  <h2>开箱即用的工具链</h2>
-  <p class="sub">一个 <code>scoop</code> 命令覆盖新建、包管理、构建、运行、测试、格式化、检查、文档生成与应用打包。</p>
-  <div class="grid grid-4">
-    <div class="card"><span class="tag">scoop new</span><h3>新建 Cone</h3><p>生成可执行或库模板，附带示例测试。</p></div>
-    <div class="card"><span class="tag">scoop pm</span><h3>依赖与工作区</h3><p>解析版本要求，获取 Git 与 registry 源码，用 <code>Cone.lock</code> 固定选择。</p></div>
-    <div class="card"><span class="tag">scoop run</span><h3>单文件即跑</h3><p>直接运行 <code>.scoop</code> 文件，用 <code>//! dep:</code> 声明依赖。</p></div>
-    <div class="card"><span class="tag">scoop test</span><h3>内建测试</h3><p><code>@Test</code> 标注、断言库与生命周期钩子。</p></div>
-    <div class="card"><span class="tag">scoop doc</span><h3>API 文档</h3><p>从文档注释生成离线、可搜索的文档站点。</p></div>
-    <div class="card"><span class="tag">scoop build</span><h3>构建产物</h3><p>生成可执行文件或 <code>.slib</code> 库，可用 <code>--emit</code> 导出 AST/HIR/MIR/LIR。</p></div>
-    <div class="card"><span class="tag">scoop fmt / check</span><h3>格式化与检查</h3><p>参照 Kotlin 编码约定统一源码格式，完成前端检查；支持检查测试源码。</p></div>
-    <div class="card"><span class="tag">scoop example</span><h3>离线示例</h3><p>按主题或关键词查找完整程序、运行步骤与预期结果。</p></div>
-    <div class="card"><span class="tag">LLDB / VS Code</span><h3>原生调试</h3><p>断点、变量、源码行与异常物理栈；可调试应用和 Cone 测试。</p></div>
-    <div class="card"><span class="tag">scoop bundle</span><h3>应用打包</h3><p>生成 macOS app、deb／rpm／AppImage 与 NSIS／MSI 安装包，统一部署资源和原生库。</p></div>
-    <div class="card"><span class="tag">scoop-lsp / VS Code</span><h3>语言服务</h3><p>诊断、补全、跳转、类型与调用层级、重命名、提取与内联等重构；VS Code 扩展提供 Tree-sitter 高亮。</p></div>
-    <div class="card"><span class="tag">.slib</span><h3>增量与缓存</h3><p>预编译库产物，输入未变化时直接复用。</p></div>
+<section class="section project">
+  <div>
+    <h2>创建第一个项目</h2>
+    <p>Scoop 的项目单元叫做 Cone。用 <code>scoop new</code> 创建一个带测试的项目，然后运行程序和测试。</p>
+    <p>想试试 JSON？<a href="docs/install.html#manifest">给项目添加第一个库 →</a></p>
   </div>
+  <pre><code class="language-sh">scoop new hello --group dev.example
+cd hello
+scoop run --release
+scoop test --release</code></pre>
 </section>
 
-<section class="section band">
-  <h2>功能完整的标准库</h2>
-  <p class="sub">四十多个随工具链发布的预编译库 Cone，从集合、文本、TLS 与 HTTP/2 到 2D 绘图与桌面 UI。</p>
-  <div class="grid grid-4">
-    <a class="card" href="reference/stdlib.html#core"><span class="tag">scoop.core / std</span><h3>核心与基础库</h3><p>集合、文本、字节、日期时间、UUID。</p></a>
-    <a class="card" href="reference/stdlib.html#platform"><span class="tag">scoop.asyncio</span><h3>异步 I/O</h3><p><code>eventLoop()</code> 在 macOS 使用 libdispatch，在 Linux 使用 io_uring，在 Windows 使用 IOCP；<code>scoop.concurrent</code> 提供多线程执行器与 channel。</p></a>
-    <a class="card" href="reference/stdlib.html#net"><span class="tag">scoop.http.*</span><h3>HTTP 客户端与服务端</h3><p>HTTP/1.1、HTTP/2、SSE、WebSocket。</p></a>
-    <a class="card" href="reference/stdlib.html#data"><span class="tag">scoop.json</span><h3>数据与编码</h3><p>JSON、正则、URL、字符集、压缩。</p></a>
-    <a class="card" href="reference/stdlib.html#net"><span class="tag">scoop.tls / crypto</span><h3>安全</h3><p>基于 OpenSSL 的 TLS、摘要与 HMAC。</p></a>
-    <a class="card" href="reference/stdlib.html#core"><span class="tag">scoop.math</span><h3>数学</h3><p>标量数学、BigInteger、BigDecimal。</p></a>
-    <a class="card" href="reference/stdlib.html#tools"><span class="tag">scoop.cli / log</span><h3>应用开发</h3><p>声明式命令行解析、日志 facade。</p></a>
-    <a class="card" href="reference/stdlib.html#tools"><span class="tag">scoop.terminal</span><h3>终端</h3><p>ANSI 样式、按键事件、readline。</p></a>
-    <a class="card" href="reference/stdlib.html#gui"><span class="tag">scoop.ui.*</span><h3>声明式 UI</h3><p>组件与状态框架、基础控件库，macOS／Material／Fluent／shadcn 主题。</p></a>
-    <a class="card" href="reference/stdlib.html#gui"><span class="tag">scoop.graphics</span><h3>2D 图形</h3><p>基于 Skia 的绘图、SkSL 着色器、SVG 与段落排版，可离屏渲染。</p></a>
-    <a class="card" href="reference/stdlib.html#gui"><span class="tag">scoop.window</span><h3>窗口与呈现</h3><p>原生窗口、全屏、事件与菜单，帧调度、动画与区域输入。</p></a>
-    <a class="card" href="reference/stdlib.html#gui"><span class="tag">scoop.desktop / tray</span><h3>桌面集成</h3><p>Dock 与任务栏状态、Jump List、系统托盘、Lucide 图标。</p></a>
-  </div>
-</section>
-
-<section class="section">
+<section class="section start">
   <div class="cta">
-    <h2>动手试试</h2>
-    <p>一行命令安装工具链：</p>
+    <h2>安装 Scoop</h2>
+    <p>默认安装当前工具链和本机的目标包。</p>
     <div class="install-cmds">
-      <div class="install-label">macOS／Linux</div>
+      <div class="install-label">macOS / Linux</div>
       <div class="install-cmd"><pre><code class="language-sh">curl -fsSL https://scoop-lang.org/install.sh | sh</code></pre></div>
       <div class="install-label">Windows（PowerShell）</div>
       <div class="install-cmd"><pre><code class="language-powershell">irm https://scoop-lang.org/install.ps1 | iex</code></pre></div>
     </div>
-    <a class="btn btn-primary" href="docs/install.html">安装 Scoop →</a>
+    <div class="actions">
+      <a class="btn btn-primary" href="docs/install.html">安装与运行指南 →</a>
+      <a class="btn btn-ghost" href="https://book.scoop-lang.org/">阅读 Scoop 图书 ↗</a>
+    </div>
   </div>
+  <p class="notice">在找 Windows 包管理器 Scoop？请访问 <a href="https://scoop.sh/">scoop.sh ↗</a></p>
 </section>

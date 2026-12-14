@@ -70,7 +70,7 @@ fun main() {
   <li><code>/</code> 向零截断，<code>%</code> 的结果与被除数同号：<code>-7 / 2 == -3</code>，<code>-7 % 2 == -1</code>。除数为零时抛出 <code>ArithmeticException</code>；<code>MIN_VALUE / -1</code> 结果为 <code>MIN_VALUE</code>，不抛异常。</li>
   <li>位运算是普通的 infix 方法而不是运算符：<code>and</code>、<code>or</code>、<code>xor</code>、<code>inv()</code>、<code>shl</code>、<code>shr</code>，有符号类型另有逻辑右移 <code>ushr</code>。移位次数的类型固定为 <code>Long</code>，只取低 log<sub>2</sub>(位宽) 位；有符号 <code>shr</code> 是算术右移，无符号类型的 <code>shr</code> 是逻辑右移。</li>
   <li>比较按数学上的有符号或无符号次序；<code>compareTo</code> 返回 <code>Long</code> 类型的 <code>-1L</code>、<code>0L</code> 或 <code>1L</code>。</li>
-  <li>需要溢出检查的算术请使用 <code>scoop.math</code> 提供的受检运算，见<a href="stdlib.html#core">库 Cone 一览</a>。</li>
+  <li>需要溢出检查的算术请使用 <code>scoop.math</code> 提供的受检运算，见<a href="stdlib.html#math">数学与精度</a>。</li>
 </ul>
 <pre><code class="language-scoop">fun main() {
     println(1 shl 3)            // 8

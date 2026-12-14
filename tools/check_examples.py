@@ -42,7 +42,11 @@ def main() -> int:
         print("error: `scoop` is not on PATH (try ~/.scoop/bin)", file=sys.stderr)
         return 2
 
-    sources = sorted([*EXAMPLES.glob("*.scoop"), *GUIDE_EXAMPLES.glob("*.scoop")])
+    sources = sorted([
+        *EXAMPLES.glob("*.scoop"),
+        *(path.parent for path in EXAMPLES.glob("*/Cone.toml")),
+        *(path for path in GUIDE_EXAMPLES.glob("*.scoop") if not path.name.startswith("ui-")),
+    ])
     if args.names:
         sources = [s for s in sources if s.stem in args.names]
 
@@ -50,6 +54,12 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="scoop-site-") as target:
         for source in sources:
             expected = source.with_suffix(".out")
+            if source.is_dir():
+                # Keep generated locks and caches out of the published examples.
+                source = shutil.copytree(
+                    source, Path(target) / source.name,
+                    ignore=shutil.ignore_patterns("target", "Cone.lock"),
+                )
             if expected.is_file():
                 cmd = [
                     scoop,

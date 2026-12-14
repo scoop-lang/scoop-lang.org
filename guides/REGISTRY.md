@@ -1,30 +1,29 @@
 ---
 title: 如何组织和发布 registry
 nav_title: 组织和发布 registry
-description: 组织源码包与版本索引，部署静态 registry，并让 Scoop 消费者下载和构建依赖。
+description: 用 scoop pm 打包源码和目标归档，维护静态 registry，并在另一个项目中验证下载和构建。
 permalink: /registry.html
 order: 20
 ---
 
 # 如何组织和发布 registry
 
-Scoop 的 registry 是一组通过 HTTP(S) 提供的静态文件：`config.json` 描述格式，每个 Cone 的 JSON 索引列出版本与依赖，`tar.zst` 归档保存源码。维护者生成这些文件并部署到静态站点，`scoop-pm` 负责版本选择、下载和缓存。
+项目添加依赖时，包管理器会从 registry 选择版本、下载所需归档并缓存。只想使用已发布的库，可以先看[在项目中添加库](../reference/stdlib.html#usage)或浏览[官方 registry](https://registry.scoop-lang.org/index.html)。
 
-本文面向 registry 维护者和库作者，说明目录组织、源码包准备、发布顺序和消费者接入。协议以[包管理规范第 8 节](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md#8-源码-registry)为准。
+本文面向库作者和 registry 维护者。先用 `scoop pm` 生成静态文件，再通过 HTTP(S) 提供给使用者。具体协议见[包管理规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md#8-源码-registry)。
 
-## 1. 当前可用的能力
+## 1. 打包与索引命令
 
-截至 2026-10-29，registry **消费端已经实现，打包和索引维护命令尚未实现**。现在可以手工生成符合协议的文件并发布，下面的完整示例使用这条路径。
-
-| 能力 | 当前状态 |
+| 命令 | 用途 |
 | --- | --- |
-| `scoop pm resolve/fetch/update`、普通 `scoop build/run` 消费 registry | 已实现 |
-| `Cone.lock`、共享源码缓存、locked/offline/frozen、读取 yanked 状态 | 已实现 |
-| `scoop pm package`、`package --list/--check` | 下一阶段设计，当前不能调用 |
-| `scoop pm registry add/yank/unyank` | 下一阶段设计，当前不能调用 |
-| 远端 `scoop publish`、托管账号和上传 API | 当前没有提供 |
+| `scoop pm package --list` | 预览转换后的清单和归档文件列表 |
+| `scoop pm package --check` | 生成归档，解包后在独立目录构建，检查发布包是否包含所需输入 |
+| `scoop pm registry init` | 初始化本地静态目录和格式配置 |
+| `scoop pm registry add` | 添加源码包及配套的目标归档，更新包索引 |
+| `scoop pm registry check` | 与已有的目录比较，验证新增版本和归档 |
+| `scoop pm registry yank` / `unyank` | 撤回或恢复指定版本 |
 
-`scoop pm …` 转发给配套的 `scoop-pm`；可以用 `scoop pm --help` 查看安装版本支持的命令。未来的发布工具见[包管理规范第 9 节](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md#9-源码打包与静态发布)，不应把其中的计划命令作为当前操作步骤。
+以上命令在本地操作。上传归档、发布索引和刷新缓存由站点的部署流程负责。可以用 `scoop pm registry --help` 查看命令列表。
 
 ## 2. 组织 registry
 
@@ -48,7 +47,7 @@ site/
             └── 2.0.0.tar.zst
 ```
 
-`config.json` 的完整内容为 `{"format":1}`。索引路径固定为 `packages/<group>/<name>.json`，group 和 name 中的点都不拆成目录；例如 `org.example:net.http` 对应 `packages/org.example/net.http.json`。归档路径由索引的 `archive` 字段决定，上面的 `archives/` 布局只是便于维护的约定。
+`config.json` 的完整内容为 `{"format":2}`。索引路径固定为 `packages/<group>/<name>.json`，group 和 name 中的点都不拆成目录；例如 `org.example:net.http` 对应 `packages/org.example/net.http.json`。归档路径由索引的 `archive` 字段决定，上面的 `archives/` 布局只是便于维护的约定。
 
 group/name 使用小写 ASCII，每个点分段匹配 `[a-z][a-z0-9-]*`；版本使用完整 SemVer，例如 `1.2.3`，不能写 `v1.2.3`。分发单位是 Cone；源码中的 `package` 是 namespace，不决定 registry 路径。
 
@@ -66,24 +65,26 @@ registry URL 参与来源选择和缓存定位。应在首次发布前确定长�
 
 ### 2.3 每个版本需要哪些信息
 
-索引顶层是一个 JSON 对象，必需字段为 `format: 1`、`group`、`name`、`versions`。`versions` 是版本记录数组，可以为空；完整版本号不能重复，数组顺序不决定版本选择。格式 1 拒绝未知字段。
+索引顶层是一个 JSON 对象，必需字段为 `format: 2`、`group`、`name`、`versions`。`versions` 是版本记录数组，可以为空；完整版本号不能重复，数组顺序不决定版本选择。格式 2 拒绝未知字段。
 
 | 版本字段 | 内容 |
 | --- | --- |
 | `version` | 与归档清单相同的完整版本号 |
-| `kind` | `library` 或 `executable`；只有 library 可作为依赖候选 |
+| `kind` | `library`、`executable` 或 `native-app`，只有库能作为普通依赖 |
 | `dependencies` | 生产依赖数组，每项包含 `key`、`version`、`source` |
 | `archive` | 相对 base 的归档路径，或完整 HTTP(S) URL |
 | `sha256` | **压缩后的归档字节**的 SHA-256，64 位小写十六进制 |
 | `yanked` | 布尔值；新发布为 `false` |
 
-依赖 `source` 只有三种格式：
+可选字段 `supported-targets` 列出支持的目标，`native-archives` 按目标名记录静态库归档路径与 SHA-256。包管理器根据当前目标选择兼容版本，并在构建需要时获取相应的归档。
+
+依赖的 `source` 有三种格式。
 
 | 来源 | 索引中的 `source` |
 | --- | --- |
 | Registry | `{"kind":"registry","registry":"https://packages.example.org/scoop/"}` |
 | Git | `{"kind":"git","git":"仓库 URL","commit":"完整 commit ID","subdir":"包目录"}` |
-| 系统库 | `{"kind":"sysroot"}`，依赖 key 必须使用 `scoop` group |
+| 系统库 | `{"kind":"sysroot"}`，仅限 `scoop` 组的四个系统库 |
 
 版本要求与 `Cone.toml` 相同，例如 `1.0.0` 表示兼容范围，`=1.0.0` 才表示精确版本。每个非 core 包的索引必须包含 `scoop:scoop.core` 的 `=0.1.0` 依赖；即使源码清单省略了这个隐式依赖，也要在索引中展开。普通包使用 sysroot 来源即可，不必把 core 上传到 registry。
 
@@ -102,20 +103,18 @@ LICENSE
 
 不要再包一层 `answer-1.0.0/`。归档类型为 **zstd 压缩的 tar**，包含普通文件和目录；当前 reader 不接受 symlink、hardlink 等条目。打包时应把需要的文件内容写成普通文件。
 
-先在单独的待发布目录准备独立清单和完整输入，再打包：
+执行 `scoop pm package` 时，包管理器会展开工作区继承和默认 registry 地址，移除本地覆盖与发布配置，并把 Git 引用固定到具体提交。发布者的 `Cone.lock`、缓存和构建产物不会放进源码包。
 
-1. 使用 `schema = 1`，定义一个 Cone，展开所有 `{ workspace = true }` 字段和依赖。移除 `[workspace]`、`[overrides]`、`[publish]`；不携带开发者的 `Cone.lock`、`.git`、缓存和构建输出。
-2. 普通依赖逐项写明 registry URL 和版本要求。仅在包里保留 `[registry].default` 而让依赖省略来源，仍不满足已发布包的要求。
-3. 开发中的 path 依赖，改为已发布的 registry 依赖，或可取得的固定 Git commit。artifact 依赖需改成明确的源码来源。生产和测试依赖都要完成转换。
-4. Git 依赖在清单中用 `rev` 写完整的小写 commit ID，同时给出版本要求；索引对应字段叫 `commit`。不能把 branch/tag 原样放进发布包。没有 `subdir` 时索引写 `.`。
-5. Scoop 系统库可保留无显式来源的声明，例如 `"scoop:scoop.std" = "=0.1.0"`，索引中写为 sysroot 来源。
-6. 纳入所有声明的平台分支需要的源码、资源、native 源码和头文件。包外 vendor 输入要复制进包，并调整相关相对路径；宿主机绝对路径不能用于发布。系统 SDK/native 库继续作为外部依赖，不复制进源码包。
+打包前先检查以下输入。
 
-这些转换目前需要维护者完成。对有 workspace、native vendor 或多平台输入的实际库，应按独立清单逐项整理，不能直接压缩开发仓库代替发布包。
+1. 本地 `path` 依赖需要版本要求和可确定的默认 registry，才能转换成可发布的依赖。将只在本机存在的 `artifact` 改为可获取的源码依赖。
+2. 用 `[publish]` 的 `include` 和 `exclude` 调整文件列表。包外资源可以通过 `[[publish.files]]` 映射进归档。
+3. 检查各平台分支需要的源码、资源和原生头文件。随包分发的目标静态库独立归档，外部系统 SDK 仍由构建环境提供。
+4. 通过 `--list` 核对发布清单，再用 `--check` 验证解包后的构建。要验证其他目标，可以额外指定 `--target <triple>`。
 
 ## 4. 从零跑通一个 registry
 
-以下是 macOS/Linux shell 下的独立演示，只发布 `org.example:answer:1.0.0`。需要相互匹配的 Scoop 配套命令与预编译 sysroot、Python 3 和 `zstd` 命令。开发仓库的工具构建与 sysroot 准备见[脚本说明](https://github.com/scoop-lang/scoop/blob/main/scripts/README.md)，运行开发版时显式设置 `SCOOP_SYSROOT`。
+下面用 macOS / Linux shell 演示如何发布 `org.example:answer:1.0.0`，再从一个独立项目调用它。准备好 Scoop 工具链和 Python 3。
 
 ### 4.1 写一个独立库
 
@@ -147,71 +146,18 @@ SCOOP
 
 ### 4.2 生成归档和索引
 
-下面的脚本仅生成这个示例包，不承担通用清单转换。它使用显式文件清单、固定 tar 时间和模式，计算真实摘要，先写归档，再替换索引；已有同名归档或索引时退出，避免覆盖已发布版本。
+继续在 `registry-demo` 中执行以下命令。先初始化空目录 `baseline`，再将它复制到工作目录 `site`，这样可以比较发布前后的索引。
 
 ```sh
-python3 - <<'PY'
-import hashlib
-import io
-import json
-import subprocess
-import tarfile
-from pathlib import Path
-
-source = Path("package")
-site = Path("site")
-relative = "archives/org.example/answer/1.0.0.tar.zst"
-archive_path = site / relative
-index_path = site / "packages/org.example/answer.json"
-if archive_path.exists() or index_path.exists():
-    raise SystemExit("This example requires a new package and index")
-
-buffer = io.BytesIO()
-with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as archive:
-    for name in ["Cone.toml", "src/answer.scoop"]:
-        content = (source / name).read_bytes()
-        entry = tarfile.TarInfo(name)
-        entry.size = len(content)
-        entry.mode = 0o644
-        entry.mtime = 0
-        archive.addfile(entry, io.BytesIO(content))
-
-compressed = subprocess.run(
-    ["zstd", "-q", "-c"], input=buffer.getvalue(), capture_output=True, check=True
-).stdout
-archive_path.parent.mkdir(parents=True, exist_ok=True)
-with archive_path.open("xb") as output:
-    output.write(compressed)
-
-index = {
-    "format": 1,
-    "group": "org.example",
-    "name": "answer",
-    "versions": [
-        {
-            "version": "1.0.0",
-            "kind": "library",
-            "dependencies": [
-                {
-                    "key": "scoop:scoop.core",
-                    "version": "=0.1.0",
-                    "source": {"kind": "sysroot"},
-                }
-            ],
-            "archive": relative,
-            "sha256": hashlib.sha256(compressed).hexdigest(),
-            "yanked": False,
-        }
-    ],
-}
-index_path.parent.mkdir(parents=True, exist_ok=True)
-(site / "config.json").write_text('{"format":1}\n', encoding="utf-8")
-temporary = index_path.with_suffix(".json.tmp")
-temporary.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
-temporary.replace(index_path)
-print(index_path)
-PY
+scoop pm package package --list
+scoop pm package package --check
+scoop pm registry init --root baseline
+cp -R baseline site
+scoop pm registry add --root site package/target/package/org.example/answer/1.0.0.tar.zst
+scoop pm registry check --root site --against baseline
 ```
+
+`site/config.json` 记录格式版本，`site/packages/org.example/answer.json` 列出依赖、归档位置与摘要，源码归档在 `site/archives/org.example/answer/` 下。维护已有站点时，使用当前发布目录作为基线，在副本中追加新版本。
 
 ### 4.3 用 HTTP 提供静态文件
 
@@ -276,7 +222,7 @@ scoop run consumer --release --frozen
 
 归档与索引分开托管时，必须先发布归档，再发布索引。整站部署时，部署产物必须保留旧版本的索引条目及归档；单包更新不要求全 registry 事务。
 
-当前手工维护多版本索引时，上节的单包演示脚本不能直接重复运行。应追加新的版本记录，保持已有记录不变，并采用同样的临时文件替换方式。
+每次发布前，用 `scoop pm registry check --root site --against baseline` 检查候选目录。还可以加上 `--build-target <triple>`，对声明支持该目标的新包执行构建。
 
 ### 5.2 版本不可变
 
@@ -286,7 +232,14 @@ scoop run consumer --release --frozen
 
 ### 5.3 撤回与恢复
 
-当前通过编辑指定版本的 `yanked` 字段并重新部署索引来撤回或恢复：
+在本地副本中按需执行撤回或恢复命令，核对变化后重新部署索引。
+
+```sh
+# 撤回版本
+scoop pm registry yank --root site org.example:answer:1.0.0
+# 恢复版本
+scoop pm registry unyank --root site org.example:answer:1.0.0
+```
 
 | 操作或消费者状态 | 结果 |
 | --- | --- |
@@ -303,7 +256,7 @@ scoop run consumer --release --frozen
 
 ### 6.1 已有 HTTPS 站点或对象存储
 
-最直接的方案是把 `site/` 的内容部署到现有 HTTPS 静态目录。以 Nginx 为例，文件放在 `/srv/www/scoop/`，在已有 HTTPS `server` 中增加：
+最直接的方案是把 `site/` 内的 `config.json`、`packages/` 与 `archives/` 部署到现有 HTTPS 静态目录。以 Nginx 为例，文件放在 `/srv/www/scoop/`，在已有 HTTPS `server` 中增加：
 
 ```nginx
 location /scoop/ {
@@ -323,7 +276,7 @@ location /scoop/ {
 小规模公开 registry 可以将静态目录通过 Pages 发布：
 
 1. 在 registry 仓库的 Pages 设置中选择 GitHub Actions 发布方式。
-2. 按官方自定义工作流配置 `configure-pages`、`upload-pages-artifact` 和 `deploy-pages`，将 `site/` 作为部署内容，而不是把包含 `site/` 的上层目录直接上传。部署 job 的权限与 environment 使用官方模板。[自定义工作流说明](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+2. 按官方自定义工作流配置 `configure-pages`、`upload-pages-artifact` 和 `deploy-pages`，部署 `site/` 中的公开文件，排除本地的 `.scoop/` 工作目录。部署 job 的权限与 environment 使用官方模板。[自定义工作流说明](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 3. 在部署内容顶层加一个简单的 `index.html` 作为站点入口；Scoop 客户端仍只读取 registry 文件。Pages 的入口要求见[建站说明](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)。
 4. 将实际发布目录 URL 用作 base，例如 `https://example.github.io/scoop-registry/`，并检查其下的 `config.json` 和包索引可直接读取。依赖包的发布清单也必须使用正式来源 URL。
 
@@ -341,7 +294,7 @@ default = "https://packages.example.org/scoop/"
 "org.example:answer" = "1.0.0"
 ```
 
-未显式指定来源的普通依赖依次采用当前 Cone、workspace 根、用户配置的默认 registry；没有默认值就报错，不假设存在官方站点。`scoop` group 的无显式来源依赖使用系统库。发布源码包时仍须将普通依赖的默认 URL 展开到各条声明中。
+没有显式指定来源时，四个系统库 `scoop.core`、`scoop.std`、`scoop.platform`、`scoop.test` 使用目标包中的预编译产物。其他库依次采用当前 Cone、工作区根、用户配置中的默认 registry。都未配置时，使用 `https://registry.scoop-lang.org/`。发布时，包管理器会把普通依赖使用的 registry URL 写入归档的清单。
 
 ```sh
 scoop pm resolve consumer
@@ -362,7 +315,7 @@ PM 与构建共用 `SCOOP_PACKAGE_CACHE_DIR` 环境变量。命令行覆盖的�
 | 现象 | 检查内容 |
 | --- | --- |
 | `config.json` 或索引 404 | base 是否包含部署子路径；group 中的点是否被错误拆成目录 |
-| JSON 解析失败或 unknown field | 返回的是不是 HTML 首页/登录页；字段是否严格符合格式 1 |
+| JSON 解析失败或 unknown field | 返回的是不是 HTML 首页/登录页；字段是否严格符合格式 2 |
 | `missing the exact implicit core edge` | 索引是否展开了 `scoop:scoop.core` 的 `=0.1.0` 生产依赖 |
 | 找不到归档根目录的 `Cone.toml` | tar 是否额外包了一层目录 |
 | `SHA-256 mismatch` | 摘要是否来自最终压缩字节；上传后内容是否被重新生成或替换 |
@@ -376,7 +329,7 @@ PM 与构建共用 `SCOOP_PACKAGE_CACHE_DIR` 环境变量。命令行覆盖的�
 
 ## 9. 实现与验证入口
 
-- [包管理规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md)：第 4 节来源、第 6 节 lock、第 8 节读取协议、第 9 节后续发布工具。
+- [包管理规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md)：第 4 节来源、第 6 节 lock、第 8 节读取协议、第 9 节打包与发布工具。
 - [CLI 命令定义](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/cli.rs)与[解析命令参数](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/cli/resolve.rs)：当前实际可调用的命令。
 - [索引结构](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/sources/registry.rs)、[索引读取](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/sources/registry/index.rs)、[已发布清单检查](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/sources/registry/manifest.rs)、[下载与匹配](https://github.com/scoop-lang/scoop/blob/main/compiler/pm/src/sources/registry/fetch.rs)：格式和首次获取行为。
 - [静态 registry 正式 fixture](https://github.com/scoop-lang/scoop/blob/main/tests/fixtures/driver/pm-registry/consume.py)：普通 HTTP 文件服务、传递依赖、共享下载、更新与 frozen 构建的完整示例。

@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "cli"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.cli" = "0.1.0"

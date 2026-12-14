@@ -1,4 +1,4 @@
-//! dep: scoop:scoop.cli:0.1.0
+package dev.example
 
 import scoop.cli.*
 
@@ -8,7 +8,7 @@ struct Options(
     @CliFlag(names = ["--excited", "-e"]) val excited: Boolean = false
 ) {
     @GenerateWith("scoop.cli", ["CliArguments<Options>"])
-    companion object: CliArguments<Options>
+    companion object : CliArguments<Options>
 }
 
 fun main(args: Array<String>): Int {
@@ -16,17 +16,14 @@ fun main(args: Array<String>): Int {
     try {
         when (parser.parseCommandLine(args)) {
             case CliResult.HelpRequested -> print(parser.help())
+
             case CliResult.Parsed(val options) -> {
                 if (options.count < 1) {
                     println("count must be positive")
                     return 2
                 }
-                val ending =
-                    if (options.excited)
-                        "!"
-                    else
-                        "."
-                for (index in 1 .. options.count) {
+                val ending = if (options.excited) "!" else "."
+                for (_ in 1..options.count) {
                     println(f"Hello, ${options.name}${ending}")
                 }
             }

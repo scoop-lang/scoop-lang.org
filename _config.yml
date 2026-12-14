@@ -23,3 +23,7 @@ defaults:
       guide: true
 exclude:
   - "examples/*.out"
+  # 旧教程保留在仓库中，线上地址由 tools/build.py 转到 Scoop 图书。
+  - "UI-*.md"
+  - "examples/ui-*"
+  - "images/ui"

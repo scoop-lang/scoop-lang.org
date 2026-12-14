@@ -1,0 +1,11 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "http-server"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.asyncio" = "0.1.1"
+"scoop:scoop.http.server" = "0.1.1"

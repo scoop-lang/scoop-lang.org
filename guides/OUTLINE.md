@@ -8,11 +8,11 @@ order: 90
 
 # 用户文档大纲与编写计划
 
-更新日期：2026-10-29。
+更新于 2026 年 12 月 14 日。
 
 用户文档按“安装并运行 → 学会语言 → 组织项目 → 开发应用 → 测试调试 → 发布”的顺序组织。首批优先补齐从安装到交付一个小程序的完整路径，再扩展语言专题、库用法和进阶内容。
 
-以下是拟编写的文章及章节范围。**当前已完成[语言基础]({{ '/language-basics.html' | relative_url }})、[registry 指南]({{ '/registry.html' | relative_url }})和 [UI 教程]({{ '/ui.html' | relative_url }})；其他文章待编写。** 未完成文章的文件名是建议名称，不创建空文件占位。已有发行说明、库 README 和示例可以作为材料，但不等于对应用户指南已经完成。
+以下是拟编写的文章及章节范围。**当前已完成[语言基础]({{ '/language-basics.html' | relative_url }})和 [registry 指南]({{ '/registry.html' | relative_url }})；其他文章待编写。** 未完成文章的文件名是建议名称，不创建空文件占位。已有发行说明、库 README 和示例可以作为材料，但不等于对应用户指南已经完成。
 
 ## 1. 文档定位
 
@@ -115,7 +115,7 @@ order: 90
 | --- | --- | --- | --- |
 | P1 | 开发一个供他人使用的库 `LIBRARY-AUTHORING.md` | library Cone；公开类型与构造器；接口和泛型约束；API 命名；re-export；测试与实际消费者；版本变更；可移植源码输入 | 从本地 library 开发到被另一个项目正确消费，为源码发布做好准备 |
 | P1 | 编写和生成 API 文档 `API-DOCUMENTATION.md` | 文档注释、标签和链接；README；DocHidden/DocAlias；scoop doc；多 Cone 与 no-deps；warning；离线浏览和站点部署 | 为库生成可搜索、可导航、示例完整的 API 站点 |
-| 已完成 | [如何组织和发布 registry]({{ '/registry.html' | relative_url }}) `REGISTRY.md` | 静态目录与索引；独立清单；手工归档；部署顺序；不可变版本与撤回；消费者配置 | 在当前已实现消费协议上发布并下载源码包 |
+| 已完成 | [如何组织和发布 registry]({{ '/registry.html' | relative_url }}) `REGISTRY.md` | 静态目录与索引；独立清单；源码与目标归档；部署顺序；不可变版本与撤回；消费者配置 | 使用包管理器打包、维护静态索引并验证下载 |
 | P1 | 分发原生应用与库产物 `DISTRIBUTION.md` | executable 与源码包/.slib 的用途；目标与系统依赖；GNU/musl 链接选择；伴随资源和调试文件；预编译库消费；已有产物链接 | 在声明的目标环境运行交付程序，理解产物与工具链/ABI 的配套要求 |
 
 可复用材料：[库 API 风格](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-API-STYLE.md)、[包管理规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md)、[文档命令设计](https://github.com/scoop-lang/scoop/blob/main/docs/milestone60/DESIGN.md)、[产物与链接规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-IMPL-SPEC.md)、[工具包使用前提](https://github.com/scoop-lang/scoop/blob/main/scripts/distribution/README.md)。
@@ -163,6 +163,6 @@ order: 90
 
 示例优先复用已有程序和 Cone 测试。新示例按实际用途验证格式、检查、运行或测试；普通例子使用 release，调试文章按目的选择 profile，不把 GC stress 作为日常运行条件。网络例子优先提供本地服务及明确收尾方式。只记录实际验证过的目标，避免把单机成功写成全平台保证。
 
-正文中的“已支持”以当前实现和验证为准。`package`、registry 维护命令等尚未交付的能力明确标为计划，不给出冒充可执行步骤的命令。文档示例测试、完整 Scoop 调试表达式等能力也不能因为出现在设计中就写成现有功能。
+正文中的“已支持”以当前实现和验证为准。打包与索引维护用 `scoop pm package` 和 `scoop pm registry`，示例应同时验证发布包和消费端。文档示例测试、完整 Scoop 调试表达式等能力也不能因为出现在设计中就写成现有功能。
 
 文章完成后再加入 [用户指南目录]({{ '/index.html' | relative_url }})；目录按阅读路径组织，大纲保留文章状态和尚缺内容。现有库 README 保留各库入口和专门限制，用户指南负责把跨命令、跨库的任务串起来。

@@ -1,89 +1,17 @@
-<!-- title: 快速开始; nav: install; layout: docs; description: 用 scoop-install 选择工具链和目标，运行第一个程序，创建并测试 Cone 项目。 -->
+<!-- title: 快速开始; nav: install; layout: docs; description: 安装 Scoop，运行第一个单文件程序，创建带测试的 Cone 项目，从官方 registry 添加 JSON 依赖。 -->
 <h1>快速开始</h1>
-<p class="intro">用 <code>scoop-install</code> 安装所需版本和目标，再运行第一个程序。安装器在独立的 <a href="https://github.com/scoop-lang/scoop-install">scoop-lang/scoop-install</a> 仓库维护。</p>
+<p class="intro">用 <a href="https://github.com/scoop-lang/scoop/releases/tag/v{{release}}">Scoop {{release}}</a> 运行第一个程序，再创建一个带测试的项目。已有工具链可以直接从<a href="#hello">第一个程序</a>开始。</p>
 
 <h2 id="install">安装工具链</h2>
-<p>默认安装与本机匹配的工具链和一个目标包。目标包提供四个系统库、runtime、随附 SDK 和可用的 profiling 变体。用 tooling 组件安装 VS Code 扩展与编程 skill，其他库由项目依赖从 registry 获取。</p>
-<div class="table-wrap"><table>
-  <tr><th>宿主</th><th>默认 target</th><th>可追加 target 与构建要求</th></tr>
-  <tr><td>Apple Silicon macOS</td><td><code>aarch64-apple-darwin</code></td><td>可追加 <code>x86_64-apple-darwin</code>；应用构建需 Xcode 或 Command Line Tools 与 macOS SDK。当前发行基线 macOS 27.0.1。</td></tr>
-  <tr><td>x86-64 GNU/Linux</td><td><code>x86_64-unknown-linux-gnu</code></td><td>可追加 <code>x86_64-unknown-linux-musl</code>；需 GCC、GNU ld 与开发文件，musl 目标另需 musl-gcc。当前基线 glibc 2.43／musl 1.2.5。</td></tr>
-  <tr><td>ARM64 GNU/Linux</td><td><code>aarch64-unknown-linux-gnu</code></td><td>可追加 <code>aarch64-unknown-linux-musl</code> 的基础库。</td></tr>
-  <tr><td>x64 Windows</td><td><code>x86_64-pc-windows-msvc-ucrt</code></td><td>可追加 <code>x86_64-w64-windows-llvm-mingw-ucrt</code>、<code>x86_64-w64-windows-llvm-mingw-msvcrt</code>，自动安装对应 LLVM-MinGW SDK 数据。默认 MSVC 目标需本机 C++ Build Tools 与 Windows SDK；当前发行基线 build 10.0.26300。</td></tr>
-</table></div>
-<p>可安装组合与系统要求以该版本的 manifest 和<a href="https://github.com/scoop-lang/scoop/blob/main/scripts/release.toml">发行配置</a>为准。GNU 宿主程序不保证在纯 musl 系统运行；<code>scoop.asyncio</code> 的 Linux 程序另需内核 6.1 及可用的 io_uring。</p>
-<div class="callout"><strong>Windows 上的主命令是 <code>sco</code></strong><p>本站的 <code>scoop …</code> 命令在 Windows 上写作 <code>sco …</code>，例如 <code>sco run hello.scoop</code>。安装器仍叫 <code>scoop-install</code>，其他工具和 <code>SCOOP_*</code> 环境变量也保持原名。</p></div>
+<p>安装脚本调用 <a href="https://github.com/scoop-lang/scoop-install">scoop-install</a> 下载工具链和本机的默认目标包。请先确认<a href="#requirements">系统与构建环境</a>符合要求。要升级现有安装，运行 <code>scoop-install update</code>。</p>
+<h3 id="quick-install">macOS / Linux</h3>
+<pre><code class="language-sh">curl -fsSL https://scoop-lang.org/install.sh | sh</code></pre>
+<p>支持 Apple Silicon Mac 和 x86-64 / ARM64 GNU/Linux。默认安装在 <code>~/.scoop</code>。脚本会更新 shell 配置。打开新终端后执行 <code>scoop --version</code>，或在当前终端执行 <code>export PATH="$HOME/.scoop/bin:$PATH"</code>。</p>
 
-<h3 id="quick-install">macOS／Linux 一键安装</h3>
-<pre><code class="language-sh">curl -fsSL https://scoop-lang.org/install.sh | sh
-# Linux：只安装 musl 目标，省略 GNU 默认目标
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- --target x86_64-unknown-linux-musl
-# 安装一个已发布的精确版本
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.1.0-alpha.1</code></pre>
-<p>脚本下载本机的 <code>scoop-install</code> 并调用 <code>toolchain install</code>。默认安装在 <code>~/.scoop</code>，将 <code>bin</code> 加入 Bash、Zsh、Fish 或 POSIX shell 配置。完成后打开新终端，或运行 <code>export PATH="$HOME/.scoop/bin:$PATH"</code>。用 <code>--home DIR</code> 或 <code>SCOOP_HOME</code> 指定其他目录；<code>SCOOP_NO_MODIFY_PATH=1</code> 可跳过持久化 PATH。</p>
-
-<h3 id="windows-install">Windows 一键安装</h3>
-<pre><code class="language-powershell">irm https://scoop-lang.org/install.ps1 | iex
-# 只安装 MinGW UCRT 目标
-&amp; ([scriptblock]::Create((irm https://scoop-lang.org/install.ps1))) --target x86_64-w64-windows-llvm-mingw-ucrt</code></pre>
-<p>支持 Windows PowerShell 5.1 和 PowerShell 7。默认安装在 <code>%USERPROFILE%\.scoop</code>，更新用户 PATH 和当前会话；设置 <code>$env:SCOOP_NO_MODIFY_PATH = '1'</code> 可跳过用户 PATH 修改。脚本错误会保留交互窗口，失败状态记录在 <code>$LASTEXITCODE</code>。</p>
-
-<h3 id="manual-install">直接使用安装器</h3>
-<p>一键安装脚本从<a href="https://release.scoop-lang.org/installers/latest.toml">安装器索引</a>选择当前宿主的最新稳定版，校验文件大小、SHA-256 和安装器版本。工具链由安装器根据<a href="https://release.scoop-lang.org/latest.toml">工具链索引</a>或你指定的版本单独选择。</p>
-<p>手动安装时，可以从 GitHub Releases 下载对应宿主的最新稳定版安装器。</p>
-<div class="table-wrap"><table>
-  <tr><th>宿主</th><th>安装器下载</th></tr>
-  <tr><td>Apple Silicon macOS</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-aarch64-apple-darwin">scoop-install（ARM64）</a></td></tr>
-  <tr><td>x86-64 GNU/Linux</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-x86_64-unknown-linux-gnu">scoop-install（x86-64）</a></td></tr>
-  <tr><td>ARM64 GNU/Linux</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-aarch64-unknown-linux-gnu">scoop-install（ARM64）</a></td></tr>
-  <tr><td>x64 Windows</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-x86_64-pc-windows-gnullvm.exe">scoop-install.exe（x64）</a></td></tr>
-</table></div>
-<p>对照 <a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/SHA256SUMS">SHA-256 校验清单</a>核对下载文件，再将其命名为 <code>scoop-install</code>（Windows 为 <code>scoop-install.exe</code>；macOS／Linux 需执行 <code>chmod +x scoop-install</code>），运行：</p>
-<pre><code class="language-sh">./scoop-install toolchain install latest</code></pre>
-<p>手动安装后，将管理目录的 <code>bin</code> 加入 PATH（默认 <code>~/.scoop/bin</code>，Windows 为 <code>%USERPROFILE%\.scoop\bin</code>），再查询和管理工具链：</p>
-<pre><code class="language-sh">scoop-install show
-scoop-install toolchain list
-scoop-install target list
-scoop-install component list</code></pre>
-<p>采用共享目标清单的版本在各宿主上列出相同的目标。旧版本按各自清单显示。用 <code>scoop-install target list --installed</code> 查看本机实际安装的目标。目标包可安装时，编译链接仍可能需要外部 SDK，生成的程序须在支持该目标的环境中运行。</p>
-<p>默认只选择本机 target；显式 <code>--target</code> 列表替代默认列表，可以重复传入或用逗号分隔。安装目标后仍须在编译时用 <code>--target</code> 选择它。以下示例适用于 macOS：</p>
-<pre><code class="language-sh">scoop-install target add x86_64-apple-darwin
-scoop-install component add tooling
-scoop-install component remove tooling
-scoop-install target remove x86_64-apple-darwin</code></pre>
-<p>公共 C 头、生成器及扩展命令在宿主工具链内。三个 Windows x64 目标共享同一套宿主命令。每个目标自带四库的离线 API 文档。</p>
-<p>从 <code>scoop-install 0.5.0</code> 起，运行 <code>scoop-install update</code> 会先检查安装器更新。更早的安装器可通过重新运行一键安装脚本升级。用 <code>scoop-install --version</code> 查看安装器版本，用 <code>scoop-install show</code> 查看当前工具链。若 iOS 组件属于另一个已安装版本，给 <code>list</code> 和 <code>add</code> 加上 <code>--toolchain &lt;版本&gt;</code> 即可选用。以下命令一次装好 arm64 真机和模拟器的目标包。</p>
-<pre><code class="language-sh">scoop install component list
-scoop install component add ios
-scoop install target list --installed</code></pre>
-<p>每个目标包带有预生成的四库 API 文档。安装后为已选目标生成入口索引。<code>--skip-docs</code> 可暂缓生成，之后用 <code>scoop-install docs</code> 补齐；文档生成失败时工具链仍可使用，按提示重试。离线或私有分发可用 <code>toolchain install --manifest PATH_OR_URL</code>；用 <code>--dist-server URL</code> 或 <code>SCOOP_DIST_SERVER</code> 配置安装器和工具链共用的镜像根地址。</p>
-
-<h3 id="toolchain-selection">版本与项目选择</h3>
-<pre><code class="language-sh">scoop-install toolchain install 0.1.0-alpha.1
-scoop-install default 0.1.0-alpha.1
-scoop +0.1.0-alpha.1 --version
-scoop-install update</code></pre>
-<p><code>update</code> 保留当前默认版本已选的目标和 tooling，完整安装成功后切换默认版本，旧版本继续保留。确认不再需要时用 <code>toolchain remove VERSION</code> 删除；删除当前默认版本前先选择另一个默认版本。构建缓存按工具链发行身份隔离，切换版本不需要手动 clean。</p>
-<p>在项目或其父目录放置 <code>scoop-toolchain.toml</code>：</p>
-<pre><code class="language-toml">[toolchain]
-version = "0.1.0-alpha.1"
-targets = ["aarch64-apple-darwin"]</code></pre>
-<p>选择优先级为命令行 <code>+VERSION</code>、<code>SCOOP_TOOLCHAIN</code>、最近的项目配置、全局 default。项目缺少所需版本或 target 时给出安装命令，不在编译或编辑时自动下载。VS Code 扩展从工作区目录启动语言服务，多工作区可各自固定版本。</p>
-
-<p>安装目录：</p>
-<pre><code>~/.scoop/
-  bin/                       scoop-install 与 Scoop 命令代理
-  settings.toml              默认版本
-  downloads/                 已下载的组件归档
-  packages/                  各版本共享的包管理器源码缓存
-  commands/                  用户外部子命令
-  toolchains/&lt;version&gt;-&lt;host&gt;/
-    bin/                     该版本的实际工具
-    lib/&lt;target&gt;/            所选目标的预编译库与 runtime
-    libexec/、tooling/        LLVM／LLDB／Python 与编辑器工具
-    docs/&lt;target&gt;/           随目标安装的 API 文档</code></pre>
-<p>代理启动真实版本中的程序，工具据自身位置定位 sysroot；显式 <code>--sysroot</code> 或 <code>SCOOP_SYSROOT</code> 仍可覆盖资源位置。</p>
-<div class="callout"><strong>从源码构建</strong><p>构建依赖与流程见<a href="https://github.com/scoop-lang/scoop/blob/main/scripts/README.md">脚本说明</a>。<code>python3 scripts/package_toolchain.py --download-dir /path/to/downloads --jobs 6</code> 可在不同工作目录间复用上游下载，输出组件归档及 manifest。工具链、安装器和官网分别在独立仓库维护。</p></div>
+<h3 id="windows-install">Windows x64</h3>
+<pre><code class="language-powershell">irm https://scoop-lang.org/install.ps1 | iex</code></pre>
+<p>支持 Windows PowerShell 5.1 和 PowerShell 7。默认安装在 <code>%USERPROFILE%\.scoop</code>，脚本会更新用户 PATH 和当前会话。</p>
+<div class="callout"><strong>Windows 上的主命令是 <code>sco</code></strong><p>用 <code>sco --version</code> 验证安装。在本站的命令中，把开头的 <code>scoop</code> 换成 <code>sco</code>，例如 <code>sco run hello.scoop</code>。安装器仍叫 <code>scoop-install</code>。</p></div>
 
 <h2 id="hello">第一个程序</h2>
 <p>新建 <code>hello.scoop</code>：</p>
@@ -94,9 +22,7 @@ Hello, Scoop!</code></pre>
 <p>单文件程序默认依赖 <code>scoop.core</code> 与 <code>scoop.std</code>，不读取旁边的 <code>Cone.toml</code>；编译产物放在当前目录的 <code>target/</code> 下。<code>--release</code> 启用优化。建议总是用 <code>--</code> 分隔 Scoop 选项与程序参数，例如 <code>scoop run hello.scoop --release -- Ada</code>；程序的 <code>args[0L]</code> 是启动路径，用户参数从 <code>args[1L]</code> 开始。</p>
 
 <h3 id="single-file-deps">单文件依赖</h3>
-<p>单文件程序在文件头部用 <code>//! dep:</code> 声明额外依赖的精确坐标，从预编译产物中查找，例如使用 JSON 库。单文件入口不参与 PM 的版本求解；需要 Git/registry、源码依赖或 workspace 时使用 Cone 项目。</p>
-<p>下面的 JSON 示例需要带有 <code>scoop-codec-generator</code> 的工具链。文件头声明 <code>scoop.json</code> 库依赖，<code>User</code> 的 companion 通过 <code>@GenerateWith</code> 选择生成器。见<a href="../reference/annotations.html#codecs">编解码</a>。</p>
-{{example json}}
+<p>要访问文件系统等平台能力，可以在文件头写 <code>//! dep: scoop:scoop.platform:0.1.0</code>，见<a href="../reference/modules.html#single-file">单文件示例</a>。这种写法只查找已编译的库。需要从 registry 下载 JSON 等依赖时，请创建项目。</p>
 <p>文件首行也可以是 <code>#!</code> 解释器注释，因此 Scoop 文件能直接作为脚本执行：</p>
 <pre><code class="language-scoop">#!/usr/bin/env -S scoop run --release
 fun main() {
@@ -144,22 +70,18 @@ hello
 
 <p>使用 <code>--kind library</code> 创建库 Cone，<code>--no-tests</code> 省略示例测试。</p>
 
-<h2 id="manifest">Cone.toml 与依赖</h2>
-<p>Cone 自身用完整 <code>group:name:version</code> 标识；依赖可以声明版本要求，由独立包管理器解析，再用 <code>Cone.lock</code> 固定精确版本与来源。下面是仅依赖内置库、可以直接使用的清单：</p>
-<div class="codeblock"><div class="filename">Cone.toml</div><pre><code class="language-toml">schema = 1
+<h2 id="manifest">给项目添加 JSON 库</h2>
+<p>下面用一个独立项目读取和写入 JSON。第一条命令创建示例目录，<code>--no-tests</code> 省略测试模板。在新目录里用 <code>scoop pm add</code> 写入依赖。</p>
+<pre><code class="language-sh">scoop new json --group dev.example --no-tests
+cd json
+scoop pm add scoop:scoop.json --version 0.1.0</code></pre>
+<p>将下面的代码放入 <code>src/main.scoop</code>，替换模板内容。<code>import</code> 引入 JSON 库的名称，<code>@GenerateWith</code> 让工具链为 <code>User</code> 类型生成<a href="../reference/annotations.html#codecs">编解码方法</a>。展开清单可以核对依赖。</p>
+{{example json}}
+<p>在 <code>json</code> 目录中运行整个项目。首次运行时，包管理器从<a href="https://registry.scoop-lang.org/index.html">官方 registry</a> 获取依赖，把选中的版本和来源写入 <code>Cone.lock</code>。直接传入 <code>src/main.scoop</code> 会进入单文件模式，跳过清单中的依赖。</p>
+<pre><code class="language-sh">scoop run . --release</code></pre>
 
-[cone]
-group = "dev.example"
-name = "my-app"
-version = "0.1.0"
-kind = "executable"
-
-[dependencies]
-"scoop:scoop.std" = "=0.1.0"
-"scoop:scoop.json" = "=0.1.0"
-
-[test-dependencies]
-"scoop:scoop.test" = "=0.1.0"</code></pre></div>
+<h3 id="dependency-sources">版本与依赖来源</h3>
+<p>每个 Cone 都有完整的 <code>group:name:version</code> 坐标。项目默认只依赖 <code>scoop.core</code>。要使用其他库，请在 <code>[dependencies]</code> 或 <code>[test-dependencies]</code> 里声明，详见<a href="../reference/stdlib.html">系统库与常用库</a>。</p>
 <p><code>"1.4.0"</code> 和 <code>"^1.4.0"</code> 都表示 <code>&gt;=1.4.0, &lt;2.0.0</code>；<code>"=1.4.0"</code> 才是精确版本。<code>~1.4.2</code> 和比较项交集也可使用；<code>0.x</code> 的兼容范围按首个非零版本段收窄。不能写 <code>latest</code>、通配符或省略版本段。</p>
 <p>在 <code>[dependencies]</code> 中还可以按实际来源加入以下条目；示例目录、仓库和 registry 地址须替换成自己的输入：</p>
 <pre><code class="language-toml">"dev.example:util" = { version = "0.2.0", path = "../util" }
@@ -171,7 +93,7 @@ kind = "executable"
   <li><code>github</code>/<code>git</code> 指定 Git 来源，<code>branch</code>/<code>tag</code>/<code>rev</code> 选择引用，lock 固定实际 commit；</li>
   <li><code>registry</code> 指向静态 HTTP(S) registry；PM 选择版本、下载源码后交给构建工具；</li>
   <li><code>artifact</code> 指向预编译的 <code>.slib</code> 产物；</li>
-  <li>未指定来源的 <code>scoop</code> group 使用 sysroot；其他 group 使用已配置的默认 registry，没有默认值就报错；</li>
+  <li>未指定来源时，<code>scoop.core</code>、<code>scoop.std</code>、<code>scoop.platform</code> 和 <code>scoop.test</code> 使用目标包里的系统库。其他库使用配置的默认 registry，未配置时使用 <code>https://registry.scoop-lang.org/</code>。</li>
   <li><code>[test-dependencies]</code> 只参与测试构建，不进入生产产物。</li>
 </ul>
 <p>普通构建会自动解析并生成或更新必要的 lock 记录，优先保留相容的已有选择。可以把 <code>Cone.lock</code> 提交到版本库，在 CI 使用 <code>--locked</code>，或在依赖已准备时用 <code>--frozen</code> 同时禁止联网：</p>
@@ -179,8 +101,85 @@ kind = "executable"
 $ scoop pm deps
 $ scoop build --release --locked
 $ scoop pm update</code></pre>
-<p>Git/registry 源码默认缓存在 <code>~/.scoop/packages/</code>。多 Cone 项目可以使用 <code>[workspace]</code>，通过 <code>-p group:name</code> 选择成员，或用 <code>scoop build --workspace</code> / <code>scoop test --workspace</code> 处理全部成员；<code>run</code> 必须选中唯一可执行 Cone。规则见<a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md">包管理规范</a>。维护 registry 的步骤见<a href="../guides/registry.html">发布指南</a>；目前已交付消费端，打包与索引维护命令仍属后续计划。</p>
+<p>Git/registry 源码默认缓存在 <code>~/.scoop/packages/</code>。多 Cone 项目可以使用 <code>[workspace]</code>，通过 <code>-p group:name</code> 选择成员，或用 <code>scoop build --workspace</code> / <code>scoop test --workspace</code> 处理全部成员；<code>run</code> 必须选中唯一可执行 Cone。规则见<a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md">包管理规范</a>。库作者可用 <code>scoop pm package</code> 准备发布包，用 <code>scoop pm registry</code> 维护本地索引，详见<a href="../guides/registry.html">发布指南</a>。</p>
 <p>Cone 还可以携带 C/C++ 源码与原生系统库，用于编写 FFI 绑定，详见参考文档的<a href="../reference/ffi.html#native-sources">原生互操作</a>一章。</p>
+
+<h2 id="requirements">系统与构建环境</h2>
+<p>宿主是运行编译器的机器，构建目标是程序将要运行的平台。本版提供四种宿主工具链和 <a href="../reference/modules.html#targets">12 个目标包</a>，包含 ARM64 Linux、iOS 真机与模拟器、鸿蒙 ARM64。其他目标按需安装，交叉构建仍需对应的 SDK 或系统工具。</p>
+<div class="table-wrap"><table>
+  <tr><th>宿主</th><th>默认目标</th><th>常用目标与构建要求</th></tr>
+  <tr><td>Apple Silicon macOS</td><td><code>aarch64-apple-darwin</code></td><td>可追加 <code>x86_64-apple-darwin</code>；应用构建需 Xcode 或 Command Line Tools 与 macOS SDK。当前发行基线 macOS 27.0.1。</td></tr>
+  <tr><td>x86-64 GNU/Linux</td><td><code>x86_64-unknown-linux-gnu</code></td><td>可追加 <code>x86_64-unknown-linux-musl</code>；需 GCC、GNU ld 与开发文件，musl 目标另需 musl-gcc。当前基线 glibc 2.43／musl 1.2.5。</td></tr>
+  <tr><td>ARM64 GNU/Linux</td><td><code>aarch64-unknown-linux-gnu</code></td><td>可追加 <code>aarch64-unknown-linux-musl</code>。GNU 目标使用 GCC 和 glibc 开发文件，musl 目标另需 musl-gcc。</td></tr>
+  <tr><td>x64 Windows</td><td><code>x86_64-pc-windows-msvc-ucrt</code></td><td>可追加 <code>x86_64-w64-windows-llvm-mingw-ucrt</code>、<code>x86_64-w64-windows-llvm-mingw-msvcrt</code>，自动安装对应 LLVM-MinGW SDK 数据。默认 MSVC 目标需本机 C++ Build Tools 与 Windows SDK；当前发行基线 build 10.0.26300。</td></tr>
+</table></div>
+<p>可安装组合与系统要求以<a href="https://release.scoop-lang.org/versions/{{release}}.toml">本版发行清单</a>和<a href="https://github.com/scoop-lang/scoop/blob/main/scripts/release.toml">发行配置</a>为准。GNU 宿主程序不保证在纯 musl 系统运行；<code>scoop.asyncio</code> 的 Linux 程序另需内核 6.1 及可用的 io_uring。</p>
+
+<h3 id="custom-install">指定版本和目标</h3>
+<pre><code class="language-sh"># 固定工具链版本
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- {{release}}
+# 在 x86-64 Linux 上只安装 musl 目标
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- --target x86_64-unknown-linux-musl</code></pre>
+<pre><code class="language-powershell"># 在 Windows 上只安装 MinGW UCRT 目标
+&amp; ([scriptblock]::Create((irm https://scoop-lang.org/install.ps1))) --target x86_64-w64-windows-llvm-mingw-ucrt</code></pre>
+<p>使用 <code>--home DIR</code> 或 <code>SCOOP_HOME</code> 指定安装目录。设置 <code>SCOOP_NO_MODIFY_PATH=1</code> 可跳过对 PATH 的持久化修改。</p>
+
+<h3 id="manual-install">直接使用安装器</h3>
+<p>一键安装脚本从<a href="https://release.scoop-lang.org/installers/latest.toml">安装器索引</a>选择当前宿主的最新稳定版，校验文件大小、SHA-256 和安装器版本。工具链由安装器根据<a href="https://release.scoop-lang.org/latest.toml">工具链索引</a>或你指定的版本单独选择。</p>
+<p>手动安装时，可以从 GitHub Releases 下载对应宿主的最新稳定版安装器。</p>
+<div class="table-wrap"><table>
+  <tr><th>宿主</th><th>安装器下载</th></tr>
+  <tr><td>Apple Silicon macOS</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-aarch64-apple-darwin">scoop-install（ARM64）</a></td></tr>
+  <tr><td>x86-64 GNU/Linux</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-x86_64-unknown-linux-gnu">scoop-install（x86-64）</a></td></tr>
+  <tr><td>ARM64 GNU/Linux</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-aarch64-unknown-linux-gnu">scoop-install（ARM64）</a></td></tr>
+  <tr><td>x64 Windows</td><td><a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/scoop-install-x86_64-pc-windows-gnullvm.exe">scoop-install.exe（x64）</a></td></tr>
+</table></div>
+<p>对照 <a href="https://github.com/scoop-lang/scoop-install/releases/latest/download/SHA256SUMS">SHA-256 校验清单</a>核对下载文件，再将其命名为 <code>scoop-install</code>（Windows 为 <code>scoop-install.exe</code>；macOS／Linux 需执行 <code>chmod +x scoop-install</code>），运行：</p>
+<pre><code class="language-sh">./scoop-install toolchain install latest</code></pre>
+<p>手动安装后，将管理目录的 <code>bin</code> 加入 PATH（默认 <code>~/.scoop/bin</code>，Windows 为 <code>%USERPROFILE%\.scoop\bin</code>），再查询和管理工具链：</p>
+<pre><code class="language-sh">scoop-install show
+scoop-install toolchain list
+scoop-install target list
+scoop-install component list</code></pre>
+<p>采用共享目标清单的版本在各宿主上列出相同的目标。旧版本按各自清单显示。用 <code>scoop-install target list --installed</code> 查看本机实际安装的目标。目标包可安装时，编译链接仍可能需要外部 SDK，生成的程序须在支持该目标的环境中运行。</p>
+<p>默认只选择本机 target；显式 <code>--target</code> 列表替代默认列表，可以重复传入或用逗号分隔。安装目标后仍须在编译时用 <code>--target</code> 选择它。以下示例适用于 macOS：</p>
+<pre><code class="language-sh">scoop-install target add x86_64-apple-darwin
+scoop-install component add tooling
+scoop-install component remove tooling
+scoop-install target remove x86_64-apple-darwin</code></pre>
+<p>公共 C 头、生成器及扩展命令在宿主工具链内。三个 Windows x64 目标共享同一套宿主命令。</p>
+<p>从 <code>scoop-install 0.5.0</code> 起，运行 <code>scoop-install update</code> 会先检查安装器更新。更早的安装器可通过重新运行一键安装脚本升级。用 <code>scoop-install --version</code> 查看安装器版本，用 <code>scoop-install show</code> 查看当前工具链。若 iOS 组件属于另一个已安装版本，给 <code>list</code> 和 <code>add</code> 加上 <code>--toolchain &lt;版本&gt;</code> 即可选用。以下命令一次装好 arm64 真机和模拟器的目标包。</p>
+<pre><code class="language-sh">scoop-install component list
+scoop-install component add ios
+scoop-install target list --installed</code></pre>
+<p>每个目标包都带有四个系统库的离线 API 文档。安装后为已选目标生成入口索引。<code>--skip-docs</code> 可暂缓生成，之后用 <code>scoop-install docs</code> 补齐；文档生成失败时工具链仍可使用，按提示重试。离线或私有分发可用 <code>toolchain install --manifest PATH_OR_URL</code>；用 <code>--dist-server URL</code> 或 <code>SCOOP_DIST_SERVER</code> 配置安装器和工具链共用的镜像根地址。</p>
+
+<h3 id="toolchain-selection">版本与项目选择</h3>
+<pre><code class="language-sh">scoop-install toolchain install {{release}}
+scoop-install default {{release}}
+scoop +{{release}} --version
+scoop-install update</code></pre>
+<p><code>update</code> 保留当前默认版本已选的目标和 tooling，完整安装成功后切换默认版本，旧版本继续保留。确认不再需要时用 <code>toolchain remove VERSION</code> 删除；删除当前默认版本前先选择另一个默认版本。构建缓存按工具链发行身份隔离，切换版本不需要手动 clean。</p>
+<p>在项目或其父目录放置 <code>scoop-toolchain.toml</code>：</p>
+<pre><code class="language-toml">[toolchain]
+version = "{{release}}"
+targets = ["aarch64-apple-darwin"]</code></pre>
+<p>选择优先级为命令行 <code>+VERSION</code>、<code>SCOOP_TOOLCHAIN</code>、最近的项目配置、全局 default。项目缺少所需版本或 target 时给出安装命令，不在编译或编辑时自动下载。VS Code 扩展从工作区目录启动语言服务，多工作区可各自固定版本。</p>
+
+<p>安装目录：</p>
+<pre><code>~/.scoop/
+  bin/                       scoop-install 与 Scoop 命令代理
+  settings.toml              默认版本
+  downloads/                 已下载的组件归档
+  packages/                  各版本共享的包管理器源码缓存
+  commands/                  用户外部子命令
+  toolchains/&lt;version&gt;-&lt;host&gt;/
+    bin/                     该版本的实际工具
+    lib/&lt;target&gt;/            所选目标的预编译库与 runtime
+    libexec/、tooling/        LLVM／LLDB／Python 与编辑器工具
+    docs/&lt;target&gt;/           随目标安装的 API 文档</code></pre>
+<p>代理启动真实版本中的程序，工具据自身位置定位 sysroot；显式 <code>--sysroot</code> 或 <code>SCOOP_SYSROOT</code> 仍可覆盖资源位置。</p>
+<div class="callout"><strong>从源码构建</strong><p>构建依赖与流程见<a href="https://github.com/scoop-lang/scoop/blob/main/scripts/README.md">脚本说明</a>。<code>python3 scripts/package_toolchain.py --download-dir /path/to/downloads --jobs 6</code> 可在不同工作目录间复用上游下载，输出组件归档及 manifest。工具链、安装器和官网分别在独立仓库维护。</p></div>
 
 <h2 id="commands">命令速查</h2>
 <div class="table-wrap"><table>
@@ -192,6 +191,7 @@ $ scoop pm update</code></pre>
   <tr><td><code>scoop test</code></td><td>构建并运行当前 Cone 的测试</td></tr>
   <tr><td><code>scoop fmt [inputs…]</code></td><td>格式化 Cone 或指定源码；<code>--check</code> 只报告格式差异</td></tr>
   <tr><td><code>scoop check [root]</code></td><td>完成前端检查，不生成根 Cone 的机器产物；<code>--tests</code> 检查测试用途</td></tr>
+  <tr><td><code>scoop api search &lt;关键词&gt;</code></td><td>在本机 API 文档中搜索类型和函数，用 <code>scoop api show</code> 查看完整签名</td></tr>
   <tr><td><code>scoop doc [roots…]</code></td><td>从文档注释生成离线 API 文档站点</td></tr>
   <tr><td><code>scoop link</code></td><td>不编译源码，只链接已有产物</td></tr>
   <tr><td><code>scoop clean [root]</code></td><td>移除选定 target 目录中的所有 profile 与构建缓存</td></tr>
@@ -218,8 +218,9 @@ $ scoop pm update</code></pre>
 <p>当前诊断记录使用 <code>schema: 2</code>、<code>kind: "diagnostic"</code>，包含 <code>code</code>、<code>severity</code>、<code>message</code> 和位置。递归的 <code>notes</code> 保存原因、说明与建议，其 <code>kind</code> 分别为 <code>cause</code>、<code>note</code>、<code>help</code>。按这些字段处理，不要从英文文案猜编号；编辑器通过 LSP 也使用相同的编号。</p>
 
 <h2 id="editor">编辑器支持</h2>
-<p>工具包附带 VS Code 扩展，提供 Tree-sitter 语法高亮、折叠、缩进，以及通过 <code>scoop-lsp</code> 提供的诊断、补全、悬停文档、签名帮助、跳转、引用、类型与调用层级、重命名、重构和快速修复：</p>
-<pre><code class="language-sh">$ scoop-install show  # 查看 Root 所指的工具链目录
+<p>可选的 <code>tooling</code> 组件包含 VS Code 扩展，提供 Tree-sitter 语法高亮、折叠、缩进，以及通过 <code>scoop-lsp</code> 提供的诊断、补全、悬停文档、签名帮助、跳转、引用、类型与调用层级、重命名、重构和快速修复：</p>
+<pre><code class="language-sh">$ scoop-install component add tooling
+$ scoop-install show  # 查看 Root 所指的工具链目录
 $ code --install-extension /path/to/toolchain/tooling/scoop-language-support-*.vsix</code></pre>
 <p>扩展会依次查找 <code>scoop.server.path</code> 设置、<code>~/.scoop/bin/scoop-lsp</code> 与 PATH 中的 <code>scoop-lsp</code>。Tree-sitter 语法包（<code>tree-sitter-scoop</code>）也可以单独用于其他支持 Tree-sitter 的编辑器。</p>
 <p>除了转到定义、实现和引用，<code>Scoop: Go to Super Declaration</code> 打开被覆写的上级声明，<code>Peek Type Hierarchy</code> 与 <code>Peek Call Hierarchy</code> 逐层查看父子类型和调用关系，<code>Scoop: Go to Related Tests</code> 列出符号在测试源码中的用法。重构菜单提供提取局部变量、函数、常量、属性与参数，内联局部变量与函数，提取接口与父类，成员上移与下移，以及 Organize Imports；<code>Scoop: Move Declaration</code> 和 <code>Scoop: Change Signature</code> 可以先预览再应用。各项的适用范围见<a href="https://github.com/scoop-lang/scoop/blob/main/tooling/vscode-scoop/README.md">扩展说明</a>。</p>
@@ -232,6 +233,7 @@ $ code --install-extension /path/to/toolchain/tooling/scoop-language-support-*.v
 
 <h2 id="next">下一步</h2>
 <ul>
+  <li>阅读<a href="https://book.scoop-lang.org/programming/">《Scoop 程序设计》</a>，从值类型和模式匹配深入到并发与原生互操作。</li>
   <li><a href="../guides/language-basics.html">语言基础</a>：从单文件开始完成文本统计程序；</li>
   <li><a href="tour.html">语言导览</a>：系统了解 Scoop 的语法和类型系统；</li>
   <li><a href="kotlin.html">对比 Kotlin</a>：如果你熟悉 Kotlin，这里列出了所有需要注意的差异；</li>

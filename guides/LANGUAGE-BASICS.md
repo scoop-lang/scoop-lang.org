@@ -420,4 +420,4 @@ val displayName = nickname ?: "anonymous"
 println(displayName)
 ```
 
-这里的 `?:` 在值为 `None` 时使用右侧缺省值。下一步可以阅读[语言导览中的值类型与 Option](../docs/tour.html#structs)、[库 Cone 一览](../reference/stdlib.html)和 [Kotlin 差异](../docs/kotlin.html)。完整规则见[参考文档](../reference/index.html)；后续专题的范围和进度见[用户文档大纲]({{ '/outline.html' | relative_url }})。
+这里的 `?:` 在值为 `None` 时使用右侧缺省值。下一步可以阅读[语言导览中的值类型与 Option](../docs/tour.html#structs)、[系统库与常用库](../reference/stdlib.html)和 [Kotlin 差异](../docs/kotlin.html)。完整规则见[参考文档](../reference/index.html)。想系统学习，可以继续阅读[《Scoop 程序设计》](https://book.scoop-lang.org/programming/)。

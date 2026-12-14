@@ -1,0 +1,10 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "math"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.math" = "0.1.1"

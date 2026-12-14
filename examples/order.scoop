@@ -1,0 +1,17 @@
+enum Order {
+    Cone(String),
+    Cup(String, Int)
+}
+
+fun label(order: Order): String =
+    when (order) {
+        case Cone(val flavor) ->
+            f"${flavor}甜筒"
+        case Cup(val flavor, val n) ->
+            f"${flavor}杯 · ${n} 球"
+    }
+
+fun main() {
+    println(label(Order.Cone("草莓")))
+    println(label(Order.Cup("薄荷", 2)))
+}

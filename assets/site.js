@@ -194,7 +194,9 @@
     btn.type = "button";
     btn.textContent = "复制";
     btn.addEventListener("click", function () {
-      const plain = lang === "sh" ? text.replace(/^\$ /gm, "") : text;
+      const plain = lang === "sh" && /^\$ /m.test(text)
+        ? text.split("\n").filter(line => line.startsWith("$ ")).map(line => line.slice(2)).join("\n")
+        : text;
       navigator.clipboard.writeText(plain).then(function () {
         btn.textContent = "已复制";
         setTimeout(function () { btn.textContent = "复制"; }, 1400);
