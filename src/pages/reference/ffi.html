@@ -1,6 +1,6 @@
 <!-- title: 原生互操作; nav: reference; layout: reference; description: Scoop 与 C 互操作：@Extern 绑定原生函数与全局变量、@Unsafe/@Safe、@NoGC、@GCLeaf、errno 捕获、C 类型映射、@CLayout、Ptr/FunPtr/addressOf、数据指针借用、Cone 中的 C/C++ 源码与系统库，以及 Scoop ABI。 -->
 <h1>原生互操作</h1>
-<p class="intro">Scoop 通过 <code>@Extern</code> 直接绑定 C 符号，不需要生成胶水代码。C ABI 的边界上只能出现不含托管引用的类型；对原生内存的操作必须写在 <code>@Unsafe</code> 上下文中。Cone 还可以携带 C/C++ 源码，与 Scoop 代码一起编译链接。</p>
+<p class="intro">绑定原生函数时，<a href="#extern"><code>@Extern</code></a> 指定要连接的符号。声明还要与原生函数的<a href="#c-types">参数和返回类型</a>一致。传递指针时，要确保所指向的内存在整个使用期间都有效。</p>
 
 <h2 id="extern">@Extern 函数</h2>
 <pre><code class="language-scoop">@CLayout

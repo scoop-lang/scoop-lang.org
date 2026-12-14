@@ -1,6 +1,6 @@
 <!-- title: 运算符与相等; nav: reference; layout: reference; description: Scoop 的运算符约定：operator 函数、表达式展开、比较、下标、invoke、复合赋值与自增自减、infix、componentN、iterator；相等 ==、Equals、ToString、Hash 与 core 运算符接口。 -->
 <h1>运算符与相等</h1>
-<p class="intro">Scoop 的运算符大多是对 <code>operator</code> 函数的调用约定：<code>a + b</code> 就是 <code>a.plus(b)</code>。函数必须显式标注 <code>operator</code>，只有约定的名称不够。相等 <code>==</code> 同样通过成员 <code>operator fun equals</code> 决议，<code>Any</code> 没有任何隐式的相等、字符串化或哈希能力。</p>
+<p class="intro">读到 <code>a + b</code> 时，先按<a href="expressions.html#precedence">优先级</a>确定两个操作数，再按<a href="#expansion">展开规则</a>查找 <code>plus</code>。要让自定义类型参与这项运算，方法需要显式标记 <code>operator</code>。</p>
 
 <h2 id="declaring">声明运算符</h2>
 <pre><code class="language-scoop">struct Vec(val x: Int, val y: Int) : ToString {

@@ -1,6 +1,6 @@
 <!-- title: 测试库 scoop.test; nav: reference; layout: reference; description: Scoop 测试库 scoop.test 参考：测试源码与依赖、@Test 容器与用例、BeforeTest/AfterTest/Ignore、断言函数与 AssertionFailure、每个用例的生命周期，以及 scoop test 的常用选项。 -->
 <h1>测试库 scoop.test</h1>
-<p class="intro"><code>scoop:scoop.test:0.1.0</code> 是普通的库 Cone，提供测试标记与断言。编译器根据标记为 Cone 生成测试入口，<code>scoop test</code> 构建并逐个运行用例。测试不依赖运行期反射或测试发现框架。</p>
+<p class="intro">编译器根据测试标记为项目生成测试入口。<code>scoop test</code> 构建并运行这些用例。测试没有执行时，先核对<a href="#setup">测试源码范围</a>和<a href="#declaring">用例声明</a>，再检查<a href="#running">运行时的筛选条件</a>。</p>
 
 <h2 id="setup">测试源码与依赖</h2>
 <p>测试位于 Cone 的 <code>tests/</code> 目录（可用 <code>[[test.sources]]</code> 修改），测试库在 <code>[test-dependencies]</code> 中声明。<code>scoop new</code> 创建的项目已经包含这些配置和一个示例测试：</p>

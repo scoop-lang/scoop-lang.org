@@ -13,13 +13,13 @@ order: 0
 ## 编写程序
 
 - 跟着[语言基础]({{ '/language-basics.html' | relative_url }})写一个文本统计程序，练习变量、函数、分支与循环。
-- 通过[语言导览](../docs/tour.html)中的示例学习值类型、模式匹配、可选值、泛型和协程。
+- 在[语言导览](../docs/tour.html)里查询列车状态，给枚举加一个变体，观察编译器如何检查分支。
 - 熟悉 Kotlin 的读者可以先看[语法差异](../docs/kotlin.html)，也可以系统阅读[《Scoop 程序设计》](https://book.scoop-lang.org/programming/)。
 
 ## 使用和发布库
 
 - [创建带测试的项目](../docs/install.html#project)，再[添加第一个 JSON 依赖](../docs/install.html#manifest)。
-- 根据任务查找[系统库与常用库](../reference/stdlib.html)，在[官方 registry](https://registry.scoop-lang.org/index.html) 核对可用版本和目标平台。
+- 根据任务选择[常用库](../reference/stdlib.html)，在[官方 registry](https://registry.scoop-lang.org/index.html) 核对可用版本和目标平台。
 - 按照[发布指南]({{ '/registry.html' | relative_url }})打包一个库，建立本地 registry，再从另一个项目下载并运行它。
 
 ## 查阅资料

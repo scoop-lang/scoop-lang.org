@@ -1,6 +1,6 @@
 <!-- title: 类型系统; nav: reference; layout: reference; description: Scoop 类型系统：值类型与引用类型、Any 与 Nothing、整数与浮点数的语义、Char、String、数组、函数类型、typealias、类型检查与转换、smart cast 与类型推断。 -->
 <h1>类型系统</h1>
-<p class="intro">Scoop 是静态类型语言：每个表达式在编译期都有确定的类型。本章介绍类型的分类、内建的基本类型与数组、类型别名，以及类型检查、转换与推断的规则。用户定义的值类型见 <a href="values.html">struct、enum 与 tuple</a>，类与接口见<a href="classes.html">类、接口与对象</a>，泛型见<a href="generics.html">泛型</a>。</p>
+<p class="intro">判断一段代码能否通过类型检查，先确定表达式的<a href="#inference">静态类型</a>，再看目标位置允许哪些<a href="#type-checks">转换</a>。赋值和传参都按值传递，引用类型复制的是引用。</p>
 
 <h2 id="kinds">值类型与引用类型</h2>
 <p>Scoop 的类型分为两大类：</p>
@@ -70,7 +70,7 @@ fun main() {
   <li><code>/</code> 向零截断，<code>%</code> 的结果与被除数同号：<code>-7 / 2 == -3</code>，<code>-7 % 2 == -1</code>。除数为零时抛出 <code>ArithmeticException</code>；<code>MIN_VALUE / -1</code> 结果为 <code>MIN_VALUE</code>，不抛异常。</li>
   <li>位运算是普通的 infix 方法而不是运算符：<code>and</code>、<code>or</code>、<code>xor</code>、<code>inv()</code>、<code>shl</code>、<code>shr</code>，有符号类型另有逻辑右移 <code>ushr</code>。移位次数的类型固定为 <code>Long</code>，只取低 log<sub>2</sub>(位宽) 位；有符号 <code>shr</code> 是算术右移，无符号类型的 <code>shr</code> 是逻辑右移。</li>
   <li>比较按数学上的有符号或无符号次序；<code>compareTo</code> 返回 <code>Long</code> 类型的 <code>-1L</code>、<code>0L</code> 或 <code>1L</code>。</li>
-  <li>需要溢出检查的算术请使用 <code>scoop.math</code> 提供的受检运算，见<a href="stdlib.html#math">数学与精度</a>。</li>
+  <li>需要溢出检查的算术请使用 <code>scoop.math</code> 提供的受检运算，见<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.math">受检算术说明</a>。</li>
 </ul>
 <pre><code class="language-scoop">fun main() {
     println(1 shl 3)            // 8

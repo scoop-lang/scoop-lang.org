@@ -21,6 +21,7 @@ GUIDE_EXAMPLES = ROOT / "guides" / "examples"
 # Arguments forwarded to examples that need them.
 ARGS = {
     "cli": ["Ada", "--count", "2", "--excited"],
+    "trains": ["D38", "K56", "X99"],
     "word-stats": ["Scoop", "中文", ""],
 }
 

@@ -1,6 +1,6 @@
 <!-- title: Option 与空安全; nav: reference; layout: reference; description: Scoop 没有 null：T? 是 Option<T> 的写法，安全调用、Elvis、!! 与 as? 的精确语义，以及嵌套 Option 与模式匹配。 -->
 <h1>Option 与空安全</h1>
-<p class="intro">Scoop 在运行期没有 <code>null</code>。“可能没有值”由核心库的普通 enum <code>Option&lt;T&gt;</code> 表示，<code>T?</code> 只是它的简写。Kotlin 的空安全运算符照常可用，但它们是对 <code>Option</code> 的模式匹配，而不是空指针检查。</p>
+<p class="intro"><code>T?</code> 是 <code>Option&lt;T&gt;</code> 的简写。取值前需要区分 <code>Some</code> 和 <code>None</code>。当字段本身也可选时，<a href="#nested">嵌套的 Option</a> 可以保留“没有记录”和“记录中缺少字段”这两种结果。</p>
 
 <h2 id="definition">定义</h2>
 <pre data-check="skip"><code class="language-scoop">public enum Option&lt;T&gt; {

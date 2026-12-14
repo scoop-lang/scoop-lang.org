@@ -255,7 +255,7 @@ val grade = when {
 println(grade)
 ```
 
-两种写法都只执行第一个匹配的分支，没有向下一分支继续执行的行为，也不需要在分支末尾加 `break`。用作值的 `when` 必须覆盖所有情况；以上例子通过 `else` 保证这一点。针对 enum、tuple 和 struct 的 `case` 模式匹配见[语言导览](../docs/tour.html#enums)。
+两种写法都只执行第一个匹配的分支，没有向下一分支继续执行的行为，也不需要在分支末尾加 `break`。用作值的 `when` 必须覆盖所有情况；以上例子通过 `else` 保证这一点。针对 enum、tuple 和 struct 的 `case` 匹配规则见[模式匹配](../reference/patterns.html#case-patterns)。
 
 ## 7. 数组、循环与区间
 
@@ -420,4 +420,4 @@ val displayName = nickname ?: "anonymous"
 println(displayName)
 ```
 
-这里的 `?:` 在值为 `None` 时使用右侧缺省值。下一步可以阅读[语言导览中的值类型与 Option](../docs/tour.html#structs)、[系统库与常用库](../reference/stdlib.html)和 [Kotlin 差异](../docs/kotlin.html)。完整规则见[参考文档](../reference/index.html)。想系统学习，可以继续阅读[《Scoop 程序设计》](https://book.scoop-lang.org/programming/)。
+这里的 `?:` 在值为 `None` 时使用右侧缺省值。下一步可以阅读[语言导览中的车次查询](../docs/tour.html#option)、[常用库](../reference/stdlib.html)和 [Kotlin 差异](../docs/kotlin.html)。完整规则见[参考文档](../reference/index.html)。想系统学习，可以继续阅读[《Scoop 程序设计》](https://book.scoop-lang.org/programming/)。

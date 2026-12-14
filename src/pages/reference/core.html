@@ -1,6 +1,6 @@
 <!-- title: 核心库 scoop.core; nav: reference; layout: reference; description: Scoop 核心库 scoop.core 参考：默认导入的基本类型、字符串与 StringBuilder、数组与列表、迭代与区间、输出函数、异常、资源、协程、原子类型、相等/字符串化/哈希接口、编解码与类型描述、FFI 类型。 -->
 <h1>核心库 scoop.core</h1>
-<p class="intro">核心库 <code>scoop:scoop.core:0.1.0</code> 包含语言运行所必需的类型与函数。每个 Cone 都自动依赖它，其公开声明位于根 package 并<strong>默认导入</strong>（包括 <code>Option</code> 的变体 <code>Some</code>/<code>None</code>），无需任何 <code>import</code>。本页按主题列出核心库的内容，完整签名见 <a href="../api/index.html">API 文档</a>。</p>
+<p class="intro">每个 Cone 都自动依赖 <code>scoop.core</code>。它在根包提供 <code>Option</code>、<code>Array</code>、<code>println</code> 等声明。本页按用途解释这些声明的约定，完整的参数类型和重载见<a href="../api/index.html">系统库 API</a>。</p>
 <p>编译期输入函数位于同一 Cone 的 <code>scoop.compiler</code> package，需要显式导入，见<a href="annotations.html#compile-time-inputs">编译期输入</a>。</p>
 
 <h2 id="types">基本类型</h2>

@@ -8,7 +8,7 @@ order: 20
 
 # 如何组织和发布 registry
 
-项目添加依赖时，包管理器会从 registry 选择版本、下载所需归档并缓存。只想使用已发布的库，可以先看[在项目中添加库](../reference/stdlib.html#usage)或浏览[官方 registry](https://registry.scoop-lang.org/index.html)。
+项目添加依赖时，包管理器会从 registry 选择版本、下载所需归档并缓存。只想使用已发布的库，可以先看[给项目添加依赖](../docs/install.html#manifest)或浏览[官方 registry](https://registry.scoop-lang.org/index.html)。
 
 本文面向库作者和 registry 维护者。先用 `scoop pm` 生成静态文件，再通过 HTTP(S) 提供给使用者。具体协议见[包管理规范](https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md#8-源码-registry)。
 

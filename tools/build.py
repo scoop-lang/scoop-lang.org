@@ -12,7 +12,9 @@ also adds the reference chapter list from REFERENCE and previous/next links.
 the page). Fragments may embed verified examples from examples/ with
 ``{{example NAME}}`` (adds the recorded NAME.out when present) or
 ``{{example NAME nooutput}}``; NAME is looked up in examples/ and then in
-guides/examples/. Project examples use NAME/Cone.toml and NAME/src/main.scoop.
+guides/examples/. Use ``{{output NAME}}`` for the recorded output on its own.
+Project examples use NAME/Cone.toml and NAME/src/main.scoop.
+``{{reference-sections}}`` indexes the headings in the reference chapters.
 ``{{root}}`` expands to the site root and ``{{release}}`` to the toolchain version.
 """
 
@@ -36,6 +38,8 @@ ASSETS = ROOT / "assets"
 
 META_RE = re.compile(r"^<!--(.*?)-->\s*", re.DOTALL)
 EXAMPLE_RE = re.compile(r"\{\{example\s+([\w-]+)(\s+nooutput)?\s*\}\}")
+OUTPUT_RE = re.compile(r"\{\{output\s+([\w-]+)\s*\}\}")
+HEADING_RE = re.compile(r'<h[23] id="([\w-]+)">(.+?)</h[23]>')
 
 NAV = [
     ("install", "docs/install.html", "快速开始"),
@@ -68,31 +72,44 @@ BOOK_CHAPTERS = {
 # Reference chapters in reading order, grouped for the sidebar.
 REFERENCE = [
     (
-        "语言参考",
+        "类型与取值",
         [
-            ("reference/index.html", "概述"),
             ("reference/lexical.html", "词法结构"),
             ("reference/types.html", "类型系统"),
             ("reference/values.html", "struct、enum 与 tuple"),
             ("reference/option.html", "Option 与空安全"),
+        ],
+    ),
+    (
+        "分支与运算",
+        [
             ("reference/expressions.html", "表达式与控制流"),
             ("reference/patterns.html", "when 与模式匹配"),
+            ("reference/operators.html", "运算符与相等"),
+        ],
+    ),
+    (
+        "函数与对象",
+        [
             ("reference/functions.html", "函数与闭包"),
             ("reference/classes.html", "类、接口与对象"),
             ("reference/generics.html", "泛型"),
-            ("reference/operators.html", "运算符与相等"),
+        ],
+    ),
+    (
+        "运行与资源",
+        [
+            ("reference/core.html", "核心库 scoop.core"),
             ("reference/exceptions.html", "异常与资源"),
             ("reference/concurrency.html", "协程与并发"),
-            ("reference/modules.html", "Cone、package 与 import"),
-            ("reference/annotations.html", "注解与编译期能力"),
             ("reference/ffi.html", "原生互操作"),
         ],
     ),
     (
-        "库参考",
+        "项目与编译",
         [
-            ("reference/core.html", "核心库 scoop.core"),
-            ("reference/stdlib.html", "系统库与常用库"),
+            ("reference/modules.html", "Cone、package 与 import"),
+            ("reference/annotations.html", "注解与编译期能力"),
             ("reference/testing.html", "测试库 scoop.test"),
         ],
     ),
@@ -110,6 +127,10 @@ def parse_meta(text: str) -> tuple[dict[str, str], str]:
             key, _, value = item.partition(":")
             meta[key.strip()] = value.strip()
     return meta, text[match.end() :]
+
+
+def render_output(output: Path) -> str:
+    return f'<div class="output">{html.escape(output.read_text().rstrip())}</div>'
 
 
 def render_example(match: re.Match[str]) -> str:
@@ -140,7 +161,7 @@ def render_example(match: re.Match[str]) -> str:
         f'<pre><code class="language-scoop">{code}</code></pre></div>'
     )
     if with_output:
-        block += f'<div class="output">{html.escape(output.read_text().rstrip())}</div>'
+        block += render_output(output)
     return setup + block
 
 
@@ -152,8 +173,21 @@ def render_nav(active: str, root: str) -> str:
     return "\n        ".join(links)
 
 
+def reference_sections() -> str:
+    """Build local search links from the same headings used by the chapter TOCs."""
+    links = []
+    for page, chapter in REFERENCE_PAGES:
+        path = PAGES / page
+        for anchor, heading in HEADING_RE.findall(path.read_text()):
+            title = html.unescape(re.sub(r"<[^>]+>", "", heading))
+            links.append(
+                f'<a href="{path.name}#{anchor}">{html.escape(chapter)} · {html.escape(title)}</a>'
+            )
+    return "\n".join(links)
+
+
 def render_reference(rel: str, root: str, body: str) -> str:
-    groups = []
+    groups = [f'<a class="rule-index" href="{root}reference/index.html">查找语言规则</a>']
     for title, pages in REFERENCE:
         items = []
         for href, label in pages:
@@ -192,6 +226,9 @@ def build_page(page: Path, layout: str, out_dir: Path) -> None:
             f'<div class="docs"><article><p>本页已移至 <a href="{target}">{target}</a>。</p></article></div>'
         )
     body = EXAMPLE_RE.sub(render_example, body)
+    body = OUTPUT_RE.sub(lambda m: render_output(EXAMPLES / f"{m.group(1)}.out"), body)
+    if "{{reference-sections}}" in body:
+        body = body.replace("{{reference-sections}}", reference_sections())
     if meta.get("layout") == "docs":
         body = (
             '<div class="docs">\n<aside><h4>本页内容</h4><ul class="toc"></ul></aside>\n'

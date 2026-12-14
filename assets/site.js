@@ -234,6 +234,70 @@
     wrapper.appendChild(table);
   });
 
+  function openLinkedExample() {
+    if (!location.hash) return;
+    const example = document.getElementById(location.hash.slice(1));
+    if (example && example.matches("details.recipe")) example.open = true;
+  }
+  openLinkedExample();
+  window.addEventListener("hashchange", openLinkedExample);
+
+  // The reference index is fully readable without JavaScript.
+  const filter = document.querySelector(".rule-filter");
+  if (filter) {
+    const input = filter.querySelector("input");
+    const clear = filter.querySelector("button");
+    const status = filter.querySelector('[role="status"]');
+    const matches = document.querySelector(".section-matches");
+    const sections = Array.from(matches.querySelectorAll("a"), link => ({
+      link,
+      text: (link.textContent + " " + link.hash.slice(1)).toLowerCase(),
+    }));
+    const groups = Array.from(document.querySelectorAll(".rule-group"), group => ({
+      group,
+      rows: Array.from(group.querySelectorAll(".rules > div"), row => ({
+        row,
+        text: (row.textContent + " " + (row.dataset.terms || "")).toLowerCase(),
+      })),
+    }));
+    function update() {
+      const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const includes = text => terms.every(term => text.includes(term));
+      const linked = new Set();
+      let count = 0;
+      for (const { group, rows } of groups) {
+        for (const { row, text } of rows) {
+          row.hidden = !includes(text);
+          if (terms.length && !row.hidden) {
+            row.querySelectorAll("a").forEach(link => linked.add(link.href));
+            count++;
+          }
+        }
+        group.hidden = rows.every(({ row }) => row.hidden);
+      }
+      let extra = 0;
+      for (const { link, text } of sections) {
+        link.hidden = !terms.length || !includes(text) || linked.has(link.href);
+        if (!link.hidden) extra++;
+      }
+      matches.hidden = !extra;
+      clear.hidden = !terms.length;
+      const total = count + extra;
+      if (!terms.length) status.textContent = "";
+      else if (total) status.textContent = "找到 " + total + " 个结果";
+      else status.textContent = "没有匹配的条目，试试更短的关键词。";
+    }
+    function reset() {
+      input.value = "";
+      update();
+    }
+    input.addEventListener("input", update);
+    clear.addEventListener("click", () => { reset(); input.focus(); });
+    document.querySelector(".docs aside").addEventListener("click", reset);
+    filter.hidden = false;
+    update();
+  }
+
   const article = document.querySelector(".docs article");
   const toc = document.querySelector(".docs aside .toc");
   if (article && toc) {
@@ -258,7 +322,7 @@
     function spy() {
       let current = links[0];
       links.forEach(function (entry) {
-        if (entry.heading.getBoundingClientRect().top < 120) current = entry;
+        if (!entry.heading.closest("[hidden]") && entry.heading.getBoundingClientRect().top < 120) current = entry;
       });
       links.forEach(function (entry) { entry.link.classList.toggle("active", entry === current); });
     }

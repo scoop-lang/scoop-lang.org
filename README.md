@@ -9,12 +9,12 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
   `<!-- title: 语言导览; nav: tour; layout: docs; description: … -->`；
   `layout: docs` 会加上自动生成的侧边目录；`layout: reference` 另加参考文档的章节导航与上一章/下一章链接，
   章节顺序由 `tools/build.py` 中的 `REFERENCE` 定义。`redirect: 目标` 把页面变为跳转页，用于保留旧地址。
-- `src/pages/reference/` — 参考文档：语言参考各章与库参考（核心库、系统库与常用库、测试库）。
+- `src/pages/reference/` — 参考首页按写法和问题链接到规则小节。各章用 `layout: reference`。常用库页保留 `reference/stdlib.html` 网址，独立使用 `layout: docs`，不参与参考章节翻页。构建时 `{{reference-sections}}` 从参考各章的二、三级标题生成小节链接，用于首页筛选。
 - `guides/` — 从 Scoop 仓库迁入的用户指南与文档大纲，使用带 YAML front matter 的 Jekyll Markdown。
   `guides/_layouts/guide.html` 提供页面布局与指南导航，`guides/examples/` 保存指南示例。UI 教程现由 [Scoop 图书](https://book.scoop-lang.org/ui/) 维护。旧稿、截图与示例保留在仓库内，由 `_config.yml` 排除，完整构建时用 `tools/build.py` 中的 `BOOK_CHAPTERS` 为旧地址生成跳转。
 - `_config.yml`、`Gemfile`、`Gemfile.lock` — Jekyll 配置与固定的 Ruby 依赖；指南输出到 `dist/guides/`。
 - `examples/` — 页面中嵌入的示例程序（唯一来源），`NAME.out` 是记录的运行输出。
-  在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码；`examples/` 中找不到时再查找 `guides/examples/`。单文件示例放在 `examples/NAME.scoop`。使用 registry 的示例放在 `examples/NAME/`，同时提供 `Cone.toml` 和 `src/main.scoop`，输出仍放在 `examples/NAME.out`。
+  在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码，`{{output NAME}}` 可在其他位置单独展示 `examples/NAME.out`。`examples/` 中找不到时再查找 `guides/examples/`。单文件示例放在 `examples/NAME.scoop`。使用 registry 的示例放在 `examples/NAME/`，同时提供 `Cone.toml` 和 `src/main.scoop`，输出仍放在 `examples/NAME.out`。
 - `assets/` — 样式、Scoop 语法高亮与页面脚本、logo。
 - `tools/build.py` — 生成官网页面并调用 Jekyll，统一输出到 `dist/`。升级工具链时，按正式发布索引更新 `RELEASE` 常量，页面中用 `{{release}}` 引用版本。
 - `install.sh` — macOS Apple Silicon／Linux x86-64 和 ARM64 安装脚本，构建时原样复制到 `dist/install.sh`。

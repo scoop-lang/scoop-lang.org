@@ -1,6 +1,6 @@
 <!-- title: 函数与闭包; nav: reference; layout: reference; description: Scoop 的函数：声明与结果类型、默认参数、命名参数与 vararg、实参求值顺序、扩展函数与扩展属性、函数类型、lambda 与匿名函数、捕获规则、函数引用、重载决议与 task-local Context。 -->
 <h1>函数与闭包</h1>
-<p class="intro">函数语法整体与 Kotlin 一致：默认参数、命名参数、<code>vararg</code>、扩展函数、lambda 与尾随 lambda 都按熟悉的方式工作。最重要的差异是<strong>闭包按值捕获、不能捕获 <code>var</code></strong>，以及函数值不保留参数名和默认值。</p>
+<p class="intro">直接调用具名函数时，可以使用形参名称和默认值。把函数作为值传递后，调用方式由<a href="#function-types">函数类型</a>决定。这个类型只保留接收者、参数类型、返回类型和挂起标记等信息。</p>
 
 <h2 id="declarations">函数声明</h2>
 <pre><code class="language-scoop">fun add(a: Int, b: Int): Int {
@@ -301,7 +301,7 @@ fun main() {
 </ul>
 
 <h2 id="suspend">挂起函数</h2>
-<p><code>suspend fun</code> 声明协程挂起函数，只能在另一个挂起函数或挂起 lambda 中调用；<code>main</code> 必须是普通函数。挂起性是签名的一部分，覆写时必须一致。详见<a href="concurrency.html">协程与并发</a>。</p>
+<p>挂起性是函数签名的一部分。覆写方法时必须保留原声明的挂起性。两个函数如果只有 <code>suspend</code> 修饰符不同，编译器会将它们视为重复声明。具体哪些位置允许挂起，见<a href="concurrency.html#suspend">挂起函数的调用规则</a>。</p>
 
 <h2 id="context">task-local Context</h2>
 <p>Scoop 保留 Kotlin 的 <code>context(name: T)</code> 写法，但语义是<strong>属于当前逻辑任务的动态绑定</strong>，而不是在调用点隐式传参。声明处用 <code>context(…)</code> 前缀列出所需的类型，调用方用 <code>context(value) { … }</code> 在一段代码中安装绑定：</p>

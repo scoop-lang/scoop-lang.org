@@ -1,0 +1,13 @@
+schema = 1
+
+[cone]
+group = "dev.example"
+name = "sqlite"
+version = "0.1.0"
+kind = "executable"
+
+[dependencies]
+"scoop:scoop.asyncio" = "0.1.1"
+"scoop:scoop.db" = "0.1.0"
+"scoop:scoop.db.sql" = "0.1.0"
+"scoop:scoop.db.sqlite" = "0.1.0"

@@ -1,6 +1,6 @@
 <!-- title: when 与模式匹配; nav: reference; layout: reference; description: Scoop 的 when 表达式：值、类型与区间分支，case 模式（enum、tuple、struct、字面量）、guard、subject 声明、smart cast 与穷尽性检查。 -->
 <h1>when 与模式匹配</h1>
-<p class="intro"><code>when</code> 是 Scoop 的多路分支结构。普通分支沿用 Kotlin 的语义，按值、类型或包含关系判断；以 <code>case</code> 开头的分支使用<strong>模式</strong>，可以嵌套解构 enum、tuple 与 struct，并由编译器检查是否覆盖了所有可能的值。</p>
+<p class="intro"><code>when</code> 按书写顺序尝试各分支，执行第一个匹配的分支。比较值、检查类型或区间时用<a href="#conditions">普通分支</a>。需要同时检查数据的形状并取出字段时，用 <a href="#case-patterns"><code>case</code> 模式</a>。</p>
 
 <h2 id="forms">三种形式</h2>
 <pre><code class="language-scoop">fun load(): Any = "payload"

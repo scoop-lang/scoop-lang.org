@@ -1,6 +1,6 @@
 <!-- title: 词法结构; nav: reference; layout: reference; description: Scoop 源文件的词法规则：编码、注释与文档注释、标识符与关键字、整数/浮点/字符/字符串字面量以及 f-string。 -->
 <h1>词法结构</h1>
-<p class="intro">本章说明 Scoop 源码如何被切分为记号：源文件编码、注释、标识符、关键字和各类字面量。语句与表达式的组合规则见<a href="expressions.html">表达式与控制流</a>。</p>
+<p class="intro">编译器先把源文件分成标识符、关键字、字面量和标点。遇到引号、反斜杠或美元符号时，先确定它出现在<a href="#strings">普通字符串、原始字符串</a>还是<a href="#fstrings">插值字符串</a>中，再判断它的含义。</p>
 
 <h2 id="source">源文件</h2>
 <p>Scoop 源文件的扩展名为 <code>.scoop</code>，内容必须是合法的 UTF-8 文本。编译诊断按 UTF-8 字节偏移记录位置，再换算为行列号显示。</p>

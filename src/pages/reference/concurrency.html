@@ -1,6 +1,6 @@
 <!-- title: 协程与并发; nav: reference; layout: reference; description: Scoop 的 suspend 函数与协程原语、结构化并发（coroutineScope、launch、async、Job、取消）、事件循环、线程与数据竞争规则，以及原子类型与内存序。 -->
 <h1>协程与并发</h1>
-<p class="intro">Scoop 在语言层提供 <code>suspend</code> 函数和最小的协程原语，核心库在其上实现结构化并发；事件循环与异步 I/O 由 <code>scoop.asyncio</code> 提供。Scoop 也支持多线程，但<strong>不在类型系统中保证没有数据竞争</strong>，跨线程共享状态需要显式使用原子类型或同步原语。</p>
+<p class="intro"><a href="#suspend"><code>suspend</code></a> 标记允许挂起的位置。子任务能活多久、失败时谁会被取消，由<a href="#structured">所在作用域</a>决定。跨线程共享可变数据时，还需要单独处理<a href="#threads">同步</a>。</p>
 
 <h2 id="suspend">suspend 函数</h2>
 <p><code>suspend fun</code> 声明可以挂起的函数。挂起函数只能在另一个挂起函数或挂起 lambda（<code>suspend { … }</code>）中调用；<code>main</code> 必须是普通函数，从普通代码启动挂起计算使用核心库的 <code>startCoroutine</code> 或事件循环。</p>
@@ -76,7 +76,7 @@ fun main() {
   <tr><td><code>suspendCancellableCoroutine(registration)</code></td><td>能被所属任务取消的挂起点</td></tr>
 </table></div>
 <p>使用这些 API 需要一个驱动协程的事件循环。<code>scoop.asyncio</code> 用 <code>eventLoop()</code> 创建 <code>PlatformEventLoop</code>（可传入配置 lambda 选择阻塞线程池），它的 <code>run</code> 是同步的根入口：它建立根作用域并以它为接收者运行正文，到根正文和全部子任务完成后返回。</p>
-<p>本节和下一节的示例共用<a href="stdlib.html#platform">异步项目的 Cone.toml</a>。在 <code>src/main.scoop</code> 中一次保存一个示例，用 <code>scoop run . --release</code> 运行。</p>
+<p>本节和下一节的示例共用<a href="../examples/coroutines/Cone.toml" download>异步项目的 Cone.toml</a>。在 <code>src/main.scoop</code> 中一次保存一个示例，用 <code>scoop run . --release</code> 运行。</p>
 <pre data-project="coroutines"><code class="language-scoop">package dev.example
 
 import scoop.asyncio.*
@@ -147,7 +147,7 @@ fun main() {
 </ul>
 
 <h3 id="event-loop">事件循环</h3>
-<p><code>PlatformEventLoop</code> 在 macOS 上使用 libdispatch，在 Linux 上使用 io_uring（要求内核 6.1 及所需能力，能力不足时报错而不是切换后端），在 Windows 上使用 IOCP（overlapped socket 与文件句柄，取消通过 <code>CancelIoEx</code> 撤销在途请求）。它提供定时器、TCP/UDP、DNS、异步文件与目录、TTY 等操作。<code>run</code> 只能调用一次，不能嵌套或在结束后复用；已有宿主主循环的程序使用 <code>attach</code>。详见<a href="stdlib.html#platform">库 Cone 一览</a>与 <a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-ASYNCIO-SPEC.md">异步 I/O 规范</a>。</p>
+<p><code>PlatformEventLoop</code> 在 macOS 上使用 libdispatch，在 Linux 上使用 io_uring（要求内核 6.1 及所需能力，能力不足时报错而不是切换后端），在 Windows 上使用 IOCP（overlapped socket 与文件句柄，取消通过 <code>CancelIoEx</code> 撤销在途请求）。它提供定时器、TCP/UDP、DNS、异步文件与目录、TTY 等操作。<code>run</code> 只能调用一次，不能嵌套或在结束后复用；已有宿主主循环的程序使用 <code>attach</code>。详见<a href="stdlib.html#async-example">两个计时器的运行示例</a>与 <a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-ASYNCIO-SPEC.md">异步 I/O 规范</a>。</p>
 
 <h2 id="threads">线程与数据竞争</h2>
 <p><code>scoop.platform.concurrent</code> 提供 <code>Thread</code>、<code>Mutex</code>、<code>ConditionVariable</code> 等同步原语。Scoop <strong>不提供</strong> Rust 或 Swift 式的并发安全保证：</p>

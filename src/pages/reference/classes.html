@@ -1,6 +1,6 @@
 <!-- title: 类、接口与对象; nav: reference; layout: reference; description: Scoop 的引用类型：class 的构造与初始化顺序、属性与访问器、继承与覆写、接口与默认实现、object 与 companion、嵌套/inner/局部/匿名类型、sealed、委托、可见性、条件接口实现与 release 块。 -->
 <h1>类、接口与对象</h1>
-<p class="intro"><code>class</code>、<code>interface</code>、<code>object</code> 与 <code>companion object</code> 是引用类型，语法与 Kotlin 基本一致。主要差异：类与成员默认 <code>final</code>，默认可见性是 <code>internal</code>，构造期间对 <code>this</code> 的使用受到严格限制，没有 <code>data class</code> 与 <code>lateinit</code>。</p>
+<p class="intro">声明一个可供其他项目创建的类时，分别检查类和<a href="#constructors">构造函数</a>的可见性。要让调用方扩展这个类，还需检查<a href="#inheritance">类和成员的继承限制</a>。这几项由不同的修饰符控制。</p>
 
 <h2 id="classes">class</h2>
 <pre><code class="language-scoop">class Account(val owner: String, initial: Long) {
