@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bootstrap scoop-install, then pass toolchain installation options unchanged.
+# Bootstrap scoopup, then pass toolchain installation options unchanged.
 set -eu
 
 scoop_error() { printf 'Error: %s\n' "$*" >&2; exit 1; }
@@ -18,14 +18,14 @@ scoop_add_path() {
     fi
 }
 
-# Read the schema 1 records emitted by scoop-install's installer_manifest.py.
+# Read the schema 1 records emitted by scoopup's installer_manifest.py.
 scoop_installer_info() {
     LC_ALL=C awk -F '[[:space:]]*=[[:space:]]*' -v host="$scoop_host" '
         BEGIN { wanted = "[installers.\"" host "\"]" }
         { sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+$/, "") }
         /^\[/ { section = $0; if (section == wanted) found++; next }
         (section == "" && $1 ~ /^(schema|version)$/) ||
-        (section == wanted && $1 ~ /^(path|size|sha256)$/) {
+        (section == wanted && $1 ~ /^(path|scoopup_path|size|sha256)$/) {
             if (NF != 2 || $1 in field) bad = 1
             field[$1] = $2
         }
@@ -37,8 +37,10 @@ scoop_installer_info() {
                 field["size"] !~ /^[1-9][0-9]*$/ || length(sha) != 66 ||
                 sha !~ /^"[[:xdigit:]]+"$/) exit 1
             v = substr(v, 2, length(v) - 2)
-            path = v "/scoop-install-" host
-            if (field["path"] != "\"" path "\"") exit 1
+            path = v "/scoopup-" host
+            # Legacy self-updaters still read path under the old name.
+            key = ("scoopup_path" in field) ? "scoopup_path" : "path"
+            if (field[key] != "\"" path "\"") exit 1
             print v, path, field["size"], tolower(substr(sha, 2, 64))
         }
     ' "$1"
@@ -70,8 +72,8 @@ scoop_install() {
             -h|--help)
                 printf '%s\n' \
                     'Usage: sh install.sh [VERSION] [--target TARGET] [--component NAME[,NAME...]] [--skip-docs] [--home DIR] [--dist-server URL]' \
-                    'Bootstrap scoop-install and install a toolchain (latest and the native target by default).' \
-                    'All arguments are passed to: scoop-install toolchain install' \
+                    'Bootstrap scoopup and install a toolchain (latest and the native target by default).' \
+                    'All arguments are passed to: scoopup toolchain install' \
                     'Set SCOOP_NO_MODIFY_PATH=1 to leave shell configuration unchanged.'
                 return 0
                 ;;
@@ -105,7 +107,7 @@ scoop_install() {
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    scoop_manager=$scoop_download_dir/scoop-install
+    scoop_manager=$scoop_download_dir/scoopup
     scoop_url=${SCOOP_INSTALL_URL:-}
     if [ -z "$scoop_url" ]; then
         scoop_base=${scoop_server%/}/installers
@@ -117,7 +119,7 @@ $scoop_info
 EOF
         scoop_url=$scoop_base/$scoop_path
     fi
-    printf 'Downloading scoop-install for %s...\n' "$scoop_host"
+    printf 'Downloading scoopup for %s...\n' "$scoop_host"
     curl -fSL --retry 3 "$scoop_url" -o "$scoop_manager"
     if [ -z "${SCOOP_INSTALL_URL:-}" ]; then
         [ "$(wc -c < "$scoop_manager")" -eq "$scoop_size" ] || scoop_error 'installer size mismatch'
@@ -127,19 +129,14 @@ EOF
     chmod +x "$scoop_manager"
     if [ -z "${SCOOP_INSTALL_URL:-}" ]; then
         scoop_reported=$("$scoop_manager" --version) || scoop_error 'could not run the installer'
-        [ "$scoop_reported" = "scoop-install $scoop_version" ] ||
+        [ "$scoop_reported" = "scoopup $scoop_version" ] ||
             scoop_error 'installer version mismatch'
     fi
     SCOOP_HOME=$scoop_install_root "$scoop_manager" toolchain install "$@"
 
     scoop_bin=$scoop_install_root/bin
-    # The installer only seeds bin/scoop-install on the first install.
-    mv -f "$scoop_manager" "$scoop_bin/scoop-install"
-    mkdir -p "$scoop_install_root/commands"
-    scoop_install_command=$scoop_install_root/commands/scoop-install
-    if [ ! -e "$scoop_install_command" ] && [ ! -L "$scoop_install_command" ]; then
-        ln -s ../bin/scoop-install "$scoop_install_command" || [ -e "$scoop_install_command" ]
-    fi
+    # The installer only seeds bin/scoopup on the first install.
+    mv -f "$scoop_manager" "$scoop_bin/scoopup"
     scoop_quoted=$(scoop_quote "$scoop_bin")
     scoop_path_line="case \":\$PATH:\" in *\":\"${scoop_quoted}\":\"*) ;; *) export PATH=${scoop_quoted}:\"\$PATH\" ;; esac"
     if [ "${SCOOP_NO_MODIFY_PATH:-0}" != 1 ]; then
@@ -159,7 +156,7 @@ EOF
     fi
     printf '\nScoop is installed in %s.\n' "$scoop_install_root"
     printf 'For this shell (sh, bash or zsh):\n  export PATH=%s:"$PATH"\n' "$scoop_quoted"
-    printf 'Use scoop-install update to update while retaining your selected targets and components.\n'
+    printf 'Use scoopup update to update while retaining your selected targets and components.\n'
 }
 
 # Keep execution last so curl | sh reads the entire script before downloading.

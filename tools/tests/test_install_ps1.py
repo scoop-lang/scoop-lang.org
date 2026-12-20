@@ -21,7 +21,7 @@ def quoted(text):
 class PowerShellInstallerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Build a small native entry point; component installation is tested in scoop-install.
+        # Build a small native entry point; component installation is tested in scoopup.
         cls.fixture = ROOT / "tmp/bootstrap-manager.exe"
         cls.fixture.parent.mkdir(exist_ok=True)
         cls.fixture.unlink(missing_ok=True)
@@ -129,12 +129,14 @@ class PowerShellInstallerTests(unittest.TestCase):
             ],
         )
         home = self.user / ".scoop"
+        self.assertIn("scoopup update", result.stdout)
+        self.assertFalse((home / "bin/scoop-install.exe").exists())
         self.assertEqual(
             (home / "arguments").read_text(encoding="utf-8-sig").splitlines(),
             ["toolchain", "install", "2.0.0", "--target", "cross-target"],
         )
         self.assertEqual(
-            (home / "bin/scoop-install.exe").read_bytes(), binary.read_bytes()
+            (home / "bin/scoopup.exe").read_bytes(), binary.read_bytes()
         )
 
     def test_index_and_download_errors_do_not_run_install(self):

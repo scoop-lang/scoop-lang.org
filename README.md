@@ -55,11 +55,13 @@ python3 -m http.server -d dist 8000
 
 ## 工具链安装入口与发布索引
 
-官网脚本只探测宿主、下载独立的 [scoop-install](https://github.com/scoop-lang/scoop-install)，并把参数传给 `scoop-install toolchain install`。组件选择、版本管理和文档生成由安装器负责。
+官网脚本只探测宿主、下载独立的 [scoopup](https://github.com/scoop-lang/scoopup)，并把参数传给 `scoopup toolchain install`。组件选择、版本管理和文档生成由安装器负责。
 
-引导脚本从 [`installers/latest.toml`](https://release.scoop-lang.org/installers/latest.toml) 读取本机宿主的安装器路径、文件大小和 SHA-256，校验下载内容和安装器报告的版本后再执行安装。索引缺少本机宿主、下载失败或校验不符时，脚本退出并保留已有安装器。安装成功后，脚本更新管理目录下的 `bin/scoop-install`。
+引导脚本从 [`installers/latest.toml`](https://release.scoop-lang.org/installers/latest.toml) 读取本机宿主的安装器路径、文件大小和 SHA-256，校验下载内容和安装器报告的版本后再执行安装。索引缺少本机宿主、下载失败或校验不符时，脚本退出并保留已有安装器。安装成功后，脚本更新管理目录下的 `bin/scoopup`。
 
-安装器和工具链独立发布。省略工具链版本时，`scoop-install` 通过根目录的 [`latest.toml`](https://release.scoop-lang.org/latest.toml) 选择工具链，当前为 `0.1.0-alpha.3`。指定工具链版本不会固定安装器版本。
+发布索引中的 `scoopup_path` 指向 `<version>/scoopup-<host>`（Windows 加 `.exe`）。`path` 保留旧版 `scoop-install` 使用的文件名，两个地址提供相同的二进制。只有 `path` 的镜像也可以直接使用新文件名。迁移已有安装由 `scoopup` 负责，脚本不再注册外部子命令。
+
+安装器和工具链独立发布。省略工具链版本时，`scoopup` 通过根目录的 [`latest.toml`](https://release.scoop-lang.org/latest.toml) 选择工具链，当前为 `0.1.0-alpha.3`。指定工具链版本不会固定安装器版本。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
@@ -157,7 +159,7 @@ CI 使用仓库内的 `data/api-docs.tar.xz`，不依赖 runner 上预装 Scoop�
 
 ```sh
 # 可替换为 scoop doc --output-dir 指定的目录。
-# scoop-install show 可查看已选版本的 Root。
+# scoopup show 可查看已选版本的 Root。
 api_docs="/path/to/toolchain/docs/aarch64-apple-darwin"
 test -f "$api_docs/index.html" && COPYFILE_DISABLE=1 tar \
   --exclude='.DS_Store' --exclude='._*' --exclude='.scoop-doc.json' \

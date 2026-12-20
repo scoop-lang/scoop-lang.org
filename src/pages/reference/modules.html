@@ -217,7 +217,7 @@ fun main() {
   <tr><td><code>x86_64-w64-windows-llvm-mingw-msvcrt</code></td><td><code>windows</code> / <code>x86_64</code> / <code>llvm-mingw-msvcrt</code></td><td>LLVM-MinGW、旧版 <code>msvcrt.dll</code>、libc++</td></tr>
 </table></div>
 <ul>
-  <li>用 <code>scoop-install target list</code> 查看可安装目标，用 <code>scoop-install target add &lt;目标名&gt;</code> 安装目标包。<code>scoop-install component add ios</code> 可以一起安装真机和模拟器目标。构建 iOS 应用需 macOS 和 Xcode，构建鸿蒙 HAP 还需鸿蒙应用开发工具。</li>
+  <li>用 <code>scoopup target list</code> 查看可安装目标，用 <code>scoopup target add &lt;目标名&gt;</code> 安装目标包。<code>scoopup component add ios</code> 可以一起安装真机和模拟器目标。构建 iOS 应用需 macOS 和 Xcode，构建鸿蒙 HAP 还需鸿蒙应用开发工具。</li>
   <li>Windows 目标必须写完整名称，没有 <code>windows-ucrt</code> 这类简称，也不会根据本机恰好安装的编译器改选目标。三个 Windows 目标生成 Win64 ABI 的 PE32+ 程序，要求 Windows 10 x64 及以上；它们之间的产物不能混用，即使 CRT 相同。</li>
   <li>Windows 目标的可执行文件默认名追加 <code>.exe</code>（包括测试程序），显式 <code>-o</code> 的路径保持原样。</li>
   <li>Windows 目标动态依赖所选 CRT，<code>--link-mode static</code> 不适用。使用 C++ 的 MSVC 程序部署时需要附带实际依赖的 VCRuntime/MSVC STL DLL。</li>

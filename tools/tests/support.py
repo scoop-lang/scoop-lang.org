@@ -17,10 +17,11 @@ def temporary(test):
 
 
 def installer_index(site, host, binary, version="1.7.3"):
-    """Mirror the schema 1 output of scoop-install's installer_manifest.py."""
+    """Mirror the schema 1 output of scoopup's installer_manifest.py."""
     directory = site / "mirror/installers"
     suffix = ".exe" if host.endswith("-windows-gnullvm") else ""
-    path = f"{version}/scoop-install-{host}{suffix}"
+    path = f"{version}/scoopup-{host}{suffix}"
+    legacy = f"{version}/scoop-install-{host}{suffix}"
     target = directory / path
     target.parent.mkdir(parents=True, exist_ok=True)
     data = binary.read_bytes()
@@ -28,7 +29,7 @@ def installer_index(site, host, binary, version="1.7.3"):
     index = directory / "latest.toml"
     index.write_text(
         f'schema = 1\nversion = "{version}"\n\n'
-        f'[installers."{host}"]\npath = "{path}"\n'
+        f'[installers."{host}"]\npath = "{legacy}"\nscoopup_path = "{path}"\n'
         f'size = {len(data)}\nsha256 = "{hashlib.sha256(data).hexdigest()}"\n\n'
         '[installers."other-host"]\npath = "other"\nsize = 1\nsha256 = "other"\n',
         encoding="utf-8",
@@ -46,7 +47,7 @@ def invalid_installers(site, host, source):
         ("missing installer", valid.replace(host, "unavailable")),
         (
             "invalid installers/latest.toml",
-            valid.replace('path = "1.', 'path = "../1.'),
+            valid.replace('scoopup_path = "1.', 'scoopup_path = "../1.'),
         ),
         ("invalid installers/latest.toml", valid.replace("sha256 =", "other =")),
     ):

@@ -283,7 +283,7 @@ scoop run ui-desktop-tray.scoop --release
 - `onActivated` 收到 `TrayActivation`。示例在主点击（`TrayActivationKind.Primary`）时打开窗口；设置了菜单时，平台可能直接弹出菜单而不报告主点击。
 - 托盘应用要用 `LastWindowPolicy.KeepRunning`，并提供明确的退出入口，这里是菜单中的 Quit。
 
-平台差异：Linux 的托盘需要桌面提供 StatusNotifierItem 宿主（部分桌面需要安装扩展），菜单由宿主显示，因此程序化弹出菜单（`NativeTrayHandle.requestMenu()`）不受支持；注册成功也不代表图标一定可见，可能被收进溢出区。Wayland 下普通窗口不能定位到托盘图标旁边。更完整的组合，包括托盘锚点查询和在图标旁显示面板，见工具链附带的示例 `<Root>/src/scoop.ui.component/examples/native-desktop`（`<Root>` 是 `scoop-install show` 显示的工具链根目录）。
+平台差异：Linux 的托盘需要桌面提供 StatusNotifierItem 宿主（部分桌面需要安装扩展），菜单由宿主显示，因此程序化弹出菜单（`NativeTrayHandle.requestMenu()`）不受支持；注册成功也不代表图标一定可见，可能被收进溢出区。Wayland 下普通窗口不能定位到托盘图标旁边。更完整的组合，包括托盘锚点查询和在图标旁显示面板，见工具链附带的示例 `<Root>/src/scoop.ui.component/examples/native-desktop`（`<Root>` 是 `scoopup show` 显示的工具链根目录）。
 
 ## 21. 异步与后台任务
 
