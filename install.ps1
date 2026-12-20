@@ -1,9 +1,9 @@
-# Bootstrap scoop-install on Windows; installation arguments pass through unchanged.
+# Bootstrap scoopup on Windows; installation arguments pass through unchanged.
 #   irm https://scoop-lang.org/install.ps1 | iex
 #   & ([scriptblock]::Create((irm https://scoop-lang.org/install.ps1))) --target x86_64-w64-windows-llvm-mingw-ucrt
 # Keep this file ASCII-only for Windows PowerShell 5.1.
 
-# Read the schema 1 records emitted by scoop-install's installer_manifest.py.
+# Read the schema 1 records emitted by scoopup's installer_manifest.py.
 function Read-ScoopInstallerInfo([string]$Manifest) {
     $header = @{}
     $table = $header
@@ -19,15 +19,19 @@ function Read-ScoopInstallerInfo([string]$Manifest) {
             }
         } elseif ($null -ne $table -and (
             $text -cmatch '^(schema|size)\s*=\s*([0-9]+)$' -or
-            $text -cmatch '^(version|path|sha256)\s*=\s*"([^"]+)"$'
+            $text -cmatch '^(version|path|scoopup_path|sha256)\s*=\s*"([^"]+)"$'
         )) {
             $table.Add($Matches[1], $Matches[2])
         }
     }
+    # Legacy self-updaters still read path under the old name.
+    if ($null -ne $entry -and $entry.ContainsKey('scoopup_path')) {
+        $entry.path = $entry.scoopup_path
+    }
     if ($header.schema -cne '1' -or
         $header.version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$' -or
         $null -eq $entry -or
-        $entry.path -cne "$($header.version)/scoop-install-x86_64-pc-windows-gnullvm.exe" -or
+        $entry.path -cne "$($header.version)/scoopup-x86_64-pc-windows-gnullvm.exe" -or
         $entry.size -notmatch '^[1-9][0-9]*$' -or
         $entry.sha256 -notmatch '^[0-9a-f]{64}$') {
         throw 'Invalid installers/latest.toml or missing installer for Windows x64'
@@ -68,7 +72,7 @@ function Install-ScoopToolchain {
             $scoopServer = $item.Substring('--dist-server='.Length)
         } elseif ($item -in '--help', '-h') {
             Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component tooling] [--skip-docs] [--home DIR] [--dist-server URL]'
-            Write-Host 'All arguments are passed to scoop-install toolchain install.'
+            Write-Host 'All arguments are passed to scoopup toolchain install.'
             Write-Host 'Set SCOOP_NO_MODIFY_PATH=1 to leave the user PATH unchanged.'
             return 0
         }
@@ -83,7 +87,7 @@ function Install-ScoopToolchain {
     $scoopDownloadDir = Join-Path $scoopInstallRoot ('tmp\bootstrap.' + [IO.Path]::GetRandomFileName())
     New-Item -ItemType Directory -Force -Path $scoopDownloadDir | Out-Null
     try {
-        $scoopManager = Join-Path $scoopDownloadDir 'scoop-install.exe'
+        $scoopManager = Join-Path $scoopDownloadDir 'scoopup.exe'
         $scoopUrl = $env:SCOOP_INSTALL_URL
         $scoopInfo = $null
         if (-not $scoopUrl) {
@@ -93,7 +97,7 @@ function Install-ScoopToolchain {
             $scoopInfo = Read-ScoopInstallerInfo $manifest
             $scoopUrl = "$base/$($scoopInfo.path)"
         }
-        Write-Host 'Downloading scoop-install for Windows x64...'
+        Write-Host 'Downloading scoopup for Windows x64...'
         Get-ScoopFile $scoopUrl $scoopManager
         if ($scoopInfo) {
             if ((Get-Item -LiteralPath $scoopManager).Length -ne [long]$scoopInfo.size) {
@@ -108,19 +112,19 @@ function Install-ScoopToolchain {
             }
             if ($digest -ne $scoopInfo.sha256) { throw 'Installer SHA-256 mismatch' }
             $reported = [string](& $scoopManager --version)
-            if ($LASTEXITCODE -ne 0 -or $reported -cne "scoop-install $($scoopInfo.version)") {
+            if ($LASTEXITCODE -ne 0 -or $reported -cne "scoopup $($scoopInfo.version)") {
                 throw 'Installer version mismatch'
             }
         }
         & $scoopManager toolchain install @InstallArgs | Out-Host
         if ($LASTEXITCODE -ne 0) { return $LASTEXITCODE }
         $scoopBin = Join-Path $scoopInstallRoot 'bin'
-        Copy-Item -LiteralPath $scoopManager -Destination (Join-Path $scoopBin 'scoop-install.exe') -Force
+        Copy-Item -LiteralPath $scoopManager -Destination (Join-Path $scoopBin 'scoopup.exe') -Force
         if ($env:SCOOP_NO_MODIFY_PATH -ne '1') { Add-ScoopUserPath $scoopBin }
         if (-not (Test-ScoopPathContains $env:Path $scoopBin)) { $env:Path = "$scoopBin;$env:Path" }
         Write-Host "Scoop is installed in $scoopInstallRoot."
         Write-Host 'This PowerShell session can run sco now; open a new terminal elsewhere.'
-        Write-Host 'Use scoop-install update to retain your selected targets and components.'
+        Write-Host 'Use scoopup update to retain your selected targets and components.'
         return 0
     } finally {
         Remove-Item -LiteralPath $scoopDownloadDir -Recurse -Force -ErrorAction SilentlyContinue

@@ -60,7 +60,7 @@ Scoop UI 由几个普通的库 Cone 组成，应用按需依赖：
 
 ### 1.3 运行环境
 
-UI 库由工具链的 GUI 组件提供。在 Apple Silicon 上可用 `scoop-install component add gui --target aarch64-apple-darwin` 添加，其他桌面目标换成对应的 target。手势与无障碍示例需要包含这批新接口的 GUI 库。安装步骤见[快速开始](../docs/install.html)。
+用 `scoopup component list` 查看工具链提供的组件。如果列表中有单独的 `gui` 组件，在 Apple Silicon 上可用 `scoopup component add gui --target aarch64-apple-darwin` 添加，其他桌面目标换成对应的 target。手势与无障碍示例需要包含这批新接口的 GUI 库。安装步骤见[快速开始](../docs/install.html)。
 
 - macOS（Apple Silicon 与 x86-64）；
 - Linux GNU x86-64：Wayland 与 X11 都支持，可以用环境变量 `SCOOP_WINDOW_BACKEND=wayland` 或 `x11` 选择显示协议；

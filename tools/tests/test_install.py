@@ -18,14 +18,14 @@ class InstallerTests(unittest.TestCase):
         manager = self.site / "manager"
         manager.write_text("""#!/bin/sh
 set -eu
-if [ "$1" = "--version" ]; then echo "scoop-install 1.7.3"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "scoopup 1.7.3"; exit 0; fi
 mkdir -p "$SCOOP_HOME"
 printf '%s\\n' "$@" > "$SCOOP_HOME/arguments"
 [ "${TEST_INSTALL_FAIL:-0}" = 0 ] || exit 23
 mkdir -p "$SCOOP_HOME/bin"
-if [ ! -f "$SCOOP_HOME/bin/scoop-install" ]; then
-    cp "$0" "$SCOOP_HOME/bin/scoop-install"
-    ln -s scoop-install "$SCOOP_HOME/bin/scoop"
+if [ ! -f "$SCOOP_HOME/bin/scoopup" ]; then
+    cp "$0" "$SCOOP_HOME/bin/scoopup"
+    ln -s scoopup "$SCOOP_HOME/bin/scoop"
 fi
 """)
         self.url, self.requests = server(self, self.site)
@@ -58,9 +58,12 @@ fi
         return result
 
     def test_default_bootstrap_and_idempotent_path(self):
-        self.install()
+        result = self.install()
+        self.assertIn("scoopup update", result.stdout)
         self.install()
         home = self.user / ".scoop"
+        self.assertTrue((home / "bin/scoopup").is_file())
+        self.assertFalse((home / "bin/scoop-install").exists())
         self.assertEqual(
             (home / "arguments").read_text().splitlines(), ["toolchain", "install"]
         )
@@ -106,7 +109,7 @@ fi
     def test_index_and_download_errors_preserve_existing_install(self):
         self.install()
         home = self.user / ".scoop"
-        manager = home / "bin/scoop-install"
+        manager = home / "bin/scoopup"
         previous = manager.read_bytes()
         (home / "arguments").unlink()
         del self.env["SCOOP_INSTALL_URL"]
@@ -128,10 +131,10 @@ fi
                 self.assertFalse((home / "arguments").exists())
                 self.assertEqual(list((home / "tmp").iterdir()), [])
 
-    def test_upgrade_replaces_old_manager_and_registers_the_shared_command(self):
+    def test_upgrade_replaces_manager_without_registering_a_scoop_subcommand(self):
         self.install()
         home = self.user / ".scoop"
-        manager = home / "bin/scoop-install"
+        manager = home / "bin/scoopup"
         previous = manager.read_bytes()
         download = self.site / "manager"
         download.write_bytes(previous + b"# newer installer\n")
@@ -143,7 +146,8 @@ fi
 
         self.install()
         self.assertEqual(manager.read_bytes(), download.read_bytes())
-        self.assertTrue((home / "commands/scoop-install").samefile(manager))
+        self.assertFalse((home / "commands/scoop-install").is_symlink())
+        self.assertFalse((home / "commands/scoopup").is_symlink())
         self.assertTrue((home / "bin/scoop").samefile(manager))
 
     def test_existing_shared_install_command_is_preserved(self):
