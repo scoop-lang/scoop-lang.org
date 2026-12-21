@@ -60,7 +60,8 @@ fun main() {
   <tr><td><code>@CLayout</code> struct</td><td>按值传递的 C struct</td></tr>
   <tr><td><code>Unit</code>（仅结果）</td><td><code>void</code></td></tr>
 </table></div>
-<p>Scoop 的整数宽度是固定的，不会把 <code>Int</code> 映射为 C 的 <code>int</code> 或 <code>long</code>：绑定 C 函数时请按其头文件中的实际宽度选择类型，例如 64 位平台上的 <code>size_t</code> 对应 <code>ULong</code>；注意 Windows 是 LLP64，C 的 <code>long</code> 在 Windows 上是 32 位（<code>Int</code>），在 macOS/Linux 上是 64 位（<code>Long</code>），这类类型需要用 <a href="modules.html#source-selection">按目标选择的源码</a>分别声明。裸 <code>Ptr</code> 永远非空，原生函数声明返回 <code>Ptr&lt;T&gt;</code> 却返回了 <code>NULL</code> 属于契约违反，可能返回 <code>NULL</code> 时请声明为 <code>Option&lt;Ptr&lt;T&gt;&gt;</code>。零大小类型（除作为结果的 <code>Unit</code> 外）不能出现在 C 边界上。</p>
+<p>绑定 C 函数时，要核对目标 ABI。<code>size_t</code> 在 64 位原生平台上对应 <code>ULong</code>，在 ARMv7 和 wasm32 上对应 <code>UInt</code>。C 的 <code>long</code> 在 Windows x64 和 32 位目标上对应 <code>Int</code>，在 64 位 macOS 和 Linux 上对应 <code>Long</code>。可以<a href="modules.html#source-selection">按目标选择源码</a>，分别声明这些类型。</p>
+<p>裸 <code>Ptr</code> 必须非空。原生函数可能返回 <code>NULL</code> 时请声明为 <code>Option&lt;Ptr&lt;T&gt;&gt;</code>。零大小类型只有作为返回值的 <code>Unit</code> 可以出现在 C 边界上。</p>
 
 <h3 id="clayout">@CLayout</h3>
 <p><code>@CLayout(aligned = 0L, packed = 0L)</code> 让 struct 按 C 规则布局，可以按值传给 C 函数或通过指针共享。所有字段必须递归地具有稳定的 C 表示，不能包含托管引用或零大小字段；没有字段的 <code>@CLayout</code> struct 是编译错误。<code>aligned</code> 提高 struct 的最小对齐，<code>packed</code> 限制字段的对齐，取值为 <code>1L</code>、<code>2L</code>、<code>4L</code>、<code>8L</code> 或 <code>16L</code>，<code>0L</code> 表示不调整。</p>
@@ -223,13 +224,17 @@ name = "z"                        # 对应 @Extern(lib = "z")
 kind = "dynamic"                  # default | dynamic | static | framework</code></pre>
 <ul>
   <li><code>native.sources</code> 逐个列出文件，<code>.c</code> 按 C 编译，<code>.cc</code>/<code>.cpp</code>/<code>.cxx</code>/<code>.C</code> 按 C++ 编译；不会递归发现其他源码。<code>when</code> 与 <a href="modules.html#source-selection">源码选择</a>的条件相同。</li>
-  <li>C++ 必须用 <code>cxx = true</code> 显式启用，C++ 链接需求会传递给最终程序。C++ 支持 Darwin/AArch64（libc++）、Linux/x86_64 GNU（libstdc++）以及三个 Windows 目标（MSVC 目标使用 MSVC STL，LLVM-MinGW 目标使用 libc++），<strong>不支持 musl</strong>。C++ 代码通过 <code>extern "C"</code> 包装函数与 Scoop 互操作，C++ 异常不能穿越 FFI 边界。</li>
+  <li>用 <code>cxx = true</code> 显式启用 C++，链接需求会传递给最终程序。macOS 和 GNU/Linux 的 ARM64、x86-64 目标以及三个 Windows x64 目标均支持 C++。Linux musl 目标不支持 C++。通过 <code>extern "C"</code> 包装函数与 Scoop 互操作，C++ 异常必须在 C++ 一侧处理。</li>
   <li>编译选项按 argv 元素传递，不经过 shell。目标、sysroot、输出位置由工具链管理，不能通过选项覆盖。MSVC 目标的选项使用 Microsoft 驱动的写法（<code>/I</code>、<code>/FI</code>、<code>/D</code>、<code>/U</code> 等）；默认使用 <code>/MD</code>、C11/C++20、<code>/EHsc</code> 与 UTF-8 源码字符集，不能用选项切换 <code>/MT</code>、<code>/MDd</code> 或 LTCG。</li>
-  <li>预处理器为当前目标定义 <code>SCOOP_TARGET_OS_DARWIN</code>/<code>SCOOP_TARGET_OS_LINUX</code>、<code>SCOOP_TARGET_ARCH_AARCH64</code>/<code>SCOOP_TARGET_ARCH_X86_64</code> 与 <code>SCOOP_TARGET_ENV_NONE</code>/<code>_GNU</code>/<code>_MUSL</code>；Windows 目标定义 <code>SCOOP_TARGET_OS_WINDOWS</code>，以及 <code>SCOOP_TARGET_ENV_MSVC_UCRT</code>、<code>SCOOP_TARGET_ENV_LLVM_MINGW_UCRT</code> 或 <code>SCOOP_TARGET_ENV_LLVM_MINGW_MSVCRT</code> 之一。公开的运行时头文件 <code>scoop_rt.h</code> 自动可用。</li>
+  <li>原生预处理器按目标定义 <code>SCOOP_TARGET_OS_*</code>、<code>SCOOP_TARGET_ARCH_*</code> 和 <code>SCOOP_TARGET_ENV_*</code>。例如鸿蒙 ARM64 对应 <code>SCOOP_TARGET_OS_HMOS</code>、<code>SCOOP_TARGET_ARCH_AARCH64</code> 和 <code>SCOOP_TARGET_ENV_OHOS</code>。</li>
   <li>单文件模式不读取 <code>[native]</code>。</li>
 </ul>
 <h3 id="native-libraries">系统库</h3>
 <p><code>[[native.libraries]]</code> 声明要链接的逻辑库名，与 <code>@Extern(lib = …)</code> 合并处理，需求沿依赖闭包传递。库依次在显式的库目录、Scoop sysroot 与目标平台的默认目录中查找；交叉编译时不会回退到宿主的系统目录。<code>framework</code> 只用于 macOS。Windows 上逻辑名 <code>L</code> 按 <code>L.obj</code>、<code>L.o</code>、<code>L.lib</code>、<code>libL.a</code>、<code>libL.dll.a</code> 查找，既可以是静态库也可以是 DLL 的 import library；系统 DLL 写作 <code>name = "user32"</code> 这样的逻辑名。<code>@Extern</code> 也可以访问 DLL 导出的数据符号。</p>
 
+<h3 id="wasm">Wasm GC 与 C/C++</h3>
+<p>用 <code>when = { env = "wasmgc" }</code> 选择 WebAssembly 专用源码或 SDK 库。选中 C/C++ 源文件时，需要在 PATH 中提供 <code>emcc</code> 和 <code>em++</code>，也可以用 <code>--cc</code> 和 <code>--cxx</code> 指定路径。默认库名交给 Emscripten 解析。</p>
+<p>应用实际调用 C 时，默认输出 <code>&lt;name&gt;.web/</code> 目录。部署时保留整个目录，包括 <code>app.mjs</code> 入口和资源清单。用 <code>--web-resource</code> 添加字体等文件。<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/scripts/distribution/README.md#wasm-web">查看混合应用的浏览器加载示例</a></p>
+
 <h2 id="scoop-abi">Scoop ABI</h2>
-<p><code>@Extern(abi = "scoop")</code> 声明使用 Scoop 自身调用约定的原生函数：托管引用直接以引用值传递，被调方可以读取类型描述，并按运行时的 native-root 协议进入可能触发 GC 的运行时操作。它主要供运行时与核心库的实现者使用，调用点不要求 unsafe（除非声明显式标注 <code>@Unsafe</code>）；违反借用与保活规则属于运行时 ABI 错误。相关的 <code>pin</code>/<code>unpin</code>、<code>getGcHandle</code>/<code>releaseGcHandle</code> 与回调注册协议见 <a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-SPEC.md#14-scoop-abi-ffi">语言规范第 14 章</a>和<a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-RUNTIME-SPEC.md">运行时规范</a>。</p>
+<p><code>@Extern(abi = "scoop")</code> 声明使用 Scoop 自身调用约定的原生函数：托管引用直接以引用值传递，被调方可以读取类型描述，并按运行时的 native-root 协议进入可能触发 GC 的运行时操作。它主要供运行时与核心库的实现者使用，调用点不要求 unsafe（除非声明显式标注 <code>@Unsafe</code>）；违反借用与保活规则属于运行时 ABI 错误。相关的 <code>pin</code>/<code>unpin</code>、<code>getGcHandle</code>/<code>releaseGcHandle</code> 与回调注册协议见 <a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/specs/SCOOP-SPEC.md#14-scoop-abi-ffi">语言规范第 14 章</a>和<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/specs/SCOOP-RUNTIME-SPEC.md">运行时规范</a>。</p>

@@ -5,6 +5,7 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
 ## 目录
 
 - `src/layout.html` — 所有页面共用的外框（导航、页脚）。
+- `src/platforms.toml` — 平台的中文名称、构建提示与源码选择条件。表格按此文件的顺序展示发行清单中的平台，新增平台即使尚未补写说明也会列出。
 - `src/pages/` — 页面正文片段。首行是元数据注释，例如
   `<!-- title: 语言导览; nav: tour; layout: docs; description: … -->`；
   `layout: docs` 会加上自动生成的侧边目录；`layout: reference` 另加参考文档的章节导航与上一章/下一章链接，
@@ -14,9 +15,9 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
   `guides/_layouts/guide.html` 提供页面布局与指南导航，`guides/examples/` 保存指南示例。UI 教程现由 [Scoop 图书](https://book.scoop-lang.org/ui/) 维护。旧稿、截图与示例保留在仓库内，由 `_config.yml` 排除，完整构建时用 `tools/build.py` 中的 `BOOK_CHAPTERS` 为旧地址生成跳转。
 - `_config.yml`、`Gemfile`、`Gemfile.lock` — Jekyll 配置与固定的 Ruby 依赖；指南输出到 `dist/guides/`。
 - `examples/` — 页面中嵌入的示例程序（唯一来源），`NAME.out` 是记录的运行输出。
-  在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码，`{{output NAME}}` 可在其他位置单独展示 `examples/NAME.out`。`examples/` 中找不到时再查找 `guides/examples/`。单文件示例放在 `examples/NAME.scoop`。使用 registry 的示例放在 `examples/NAME/`，同时提供 `Cone.toml` 和 `src/main.scoop`，输出仍放在 `examples/NAME.out`。
+  在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码，`{{output NAME}}` 可在其他位置单独展示 `examples/NAME.out`。`examples/` 中找不到时再查找 `guides/examples/`。单文件示例放在 `examples/NAME.scoop`。项目示例放在 `examples/NAME/`，同时提供 `Cone.toml` 和 `src/main.scoop`，输出仍放在 `examples/NAME.out`。
 - `assets/` — 样式、Scoop 语法高亮与页面脚本、logo。
-- `tools/build.py` — 生成官网页面并调用 Jekyll，统一输出到 `dist/`。升级工具链时，按正式发布索引更新 `RELEASE` 常量，页面中用 `{{release}}` 引用版本。
+- `tools/build.py` — 生成官网页面并调用 Jekyll，统一输出到 `dist/`。构建时从工具链索引读取发行版，并从同版目标包提取 API 文档。
 - `install.sh` — macOS Apple Silicon／Linux x86-64 和 ARM64 安装脚本，构建时原样复制到 `dist/install.sh`。
 - `install.ps1` — Windows x64 PowerShell 安装脚本，构建时原样复制到 `dist/install.ps1`。
 - `tools/publish_release_index.sh` — 发布打包生成的 manifest 与显式 latest 指针。
@@ -24,11 +25,11 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
 - `tools/tests/test_install_ps1.py` — 仅在 Windows 运行：用本地 HTTP 服务和隔离的 `USERPROFILE` 验证 `install.ps1`。
 - `tools/check_examples.py` — 用 `scoop` 编译运行官网和指南示例，并与 `.out` 比对。
 - `tools/check_reference.py` — 用 `scoop check` 检查参考文档中的每个 Scoop 代码块。
-- `data/api-docs.tar.xz` — 发布用的 API 文档快照，CI 解包后复制到 `dist/api/`。
+- `tools/tests/test_build.py` — 使用本地 HTTP 服务验证版本切换、模板替换和 API 文档归档校验。
 
 ## 构建
 
-需要 Python 3、Ruby 和 Bundler。本地使用 Ruby 4.0 与 Jekyll 4.4 验证；macOS 自带的旧 Ruby 不适用，可以通过 Homebrew 安装：
+需要 Python 3.11 或更新版本、Ruby 和 Bundler。本地使用 Ruby 4.0 与 Jekyll 4.4 验证；macOS 自带的旧 Ruby 不适用，可以通过 Homebrew 安装：
 
 ```sh
 brew install ruby
@@ -45,13 +46,21 @@ bundle install
 构建完整站点并预览：
 
 ```sh
-python3 tools/build.py --api-docs /path/to/toolchain/docs/<target>  # 生成官网、指南与该目标 API 文档
-python3 tools/build.py --no-api   # 跳过 API 文档
-python3 tools/build.py --api-docs /path/to/scoop-doc-output
+python3 tools/build.py
 python3 -m http.server -d dist 8000
 ```
 
-各目标包随附四个系统库的 API 文档，安装后位于 `~/.scoop/toolchains/<version>-<host>/docs/<target-triple>`。
+### 发行信息如何更新
+
+`tools/build.py` 每次构建先通过 HTTPS 读取[工具链索引](https://release.scoop-lang.org/latest.toml)，再读取其中 `manifest` 指向的固定清单。所有页面共用这一次解析的结果。页面模板使用 `{{release}}`、`{{manifest}}`、`{{host-count}}` 和 `{{target-count}}` 引用版本号、清单地址、宿主数和目标数。`{{host-rows}}` 和 `{{target-rows}}` 按清单生成平台列表，并显示各宿主的默认目标和最低版本。库依赖坐标有自己的版本，单文件的 `//! dep:` 必须指定精确版本。
+
+构建需要联网。索引不可用、格式错误或清单与版本不一致时构建失败，线上站点保留上一次成功的结果。浏览器直接显示静态页面，无需跨域请求发行服务器。
+
+```sh
+python3 tools/build.py --print-release  # 只查询 latest.toml，无需 Ruby
+python3 tools/build.py --no-api         # 预览页面和指南，跳过目标包下载
+python3 tools/build.py --api-docs /path/to/scoop-doc-output  # 使用本地 API 文档
+```
 
 ## 工具链安装入口与发布索引
 
@@ -61,11 +70,11 @@ python3 -m http.server -d dist 8000
 
 发布索引中的 `scoopup_path` 指向 `<version>/scoopup-<host>`（Windows 加 `.exe`）。`path` 保留旧版 `scoop-install` 使用的文件名，两个地址提供相同的二进制。只有 `path` 的镜像也可以直接使用新文件名。迁移已有安装由 `scoopup` 负责，脚本不再注册外部子命令。
 
-安装器和工具链独立发布。省略工具链版本时，`scoopup` 通过根目录的 [`latest.toml`](https://release.scoop-lang.org/latest.toml) 选择工具链，当前为 `0.1.0-alpha.3`。指定工具链版本不会固定安装器版本。
+安装器和工具链独立发布。省略工具链版本时，`scoopup` 通过根目录的 [`latest.toml`](https://release.scoop-lang.org/latest.toml) 选择工具链。指定工具链版本不会固定安装器版本。
 
 ```sh
 curl -fsSL https://scoop-lang.org/install.sh | sh
-curl -fsSL https://scoop-lang.org/install.sh | sh -s -- 0.1.0-alpha.3 --target x86_64-unknown-linux-musl
+curl -fsSL https://scoop-lang.org/install.sh | sh -s -- --target x86_64-unknown-linux-musl
 ```
 
 ```powershell
@@ -75,18 +84,17 @@ irm https://scoop-lang.org/install.ps1 | iex
 
 默认安装目录为 `~/.scoop`；`--home DIR` 或 `SCOOP_HOME` 可覆盖。`SCOOP_NO_MODIFY_PATH=1` 跳过持久化 PATH。`SCOOP_DIST_SERVER` 或 `--dist-server URL` 指定安装器和工具链共用的镜像根，命令行优先。直接设置 `SCOOP_INSTALL_URL` 时，脚本按指定 URL 下载安装器，跳过安装器索引及其校验，仅用于可信的自定义安装器。详细使用方式见 [快速开始页面](src/pages/docs/install.html)。
 
-打包仓库生成完整 TOML manifest，显式关联每个 host 的 toolchain、每个 triple 的完整 target 与共享 tooling，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。新发行的宿主工具链放入 `<release-dir>/{macos,linux,windows}/` 对应目录，共享 tooling 放入 `<release-dir>/shared/`。每个目标只上传一次，包含鸿蒙在内的全部目标包放入 `<release-dir>/targets/`。早期按宿主分组的固定清单保留原路径。上传完成后发布索引。
+打包仓库生成完整 TOML manifest，显式关联每个 host 的 toolchain、每个 triple 的完整 target，含各归档的大小与 SHA-256。格式见 [发行索引合同](https://github.com/scoop-lang/scoop/blob/main/docs/distribution/MANIFEST.md)。新发行的宿主工具链放入 `<release-dir>/{macos,linux,windows}/` 对应目录，旧清单中的可选 tooling 归档位于 `<release-dir>/shared/`。每个目标只上传一次，包含鸿蒙在内的全部目标包放入 `<release-dir>/targets/`。早期按宿主分组的固定清单保留原路径。上传完成后发布索引。
 
 ```sh
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 0.1.0-alpha.3 --latest --dry-run
-python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir 0.1.0-alpha.3 --latest
+# RELEASE_DIR 取本次上传的归档目录名
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir "$RELEASE_DIR" --latest --dry-run
+python3 tools/publish_release_index.py /path/to/manifest.toml --release-dir "$RELEASE_DIR" --latest
 ```
 
 需要 Python 3.11+。`tools/publish_release_index.sh` 是同一命令的 shell 入口。脚本按 manifest 中的关系改写归档 URL，不扫描 bucket 或从文件名推断组件；不会代为上传归档。固定入口为 `versions/<version>.toml`，只有显式 `--latest` 才更新 `latest.toml`。固定索引使用条件写入：内容相同可以重试，版本已指向其他构建时拒绝覆盖，并保留 latest。重打包必须使用新版本。
 
 `--dry-run` 只在 `tmp/release-index/` 生成结果，不读取凭据、不访问网络。实际发布沿用 `SCOOP_RELEASE_R2_KEY_ID`、`SCOOP_RELEASE_R2_SECRET`、`SCOOP_RELEASE_R2_ENDPOINT`，bucket 默认为 `scoop-releases`，公开域名为 `release.scoop-lang.org`。工具链先上传组件归档，再发布固定 manifest，最后更新根目录的 `latest.toml`。安装器的发布流程先将各宿主二进制和 `SHA256SUMS` 放在 `installers/<installer-version>/`，再为稳定版更新 `installers/latest.toml`。后续安装器升级无需改动官网脚本。
-
-本次发布共 17 个工具链组件，覆盖 4 个宿主、12 个 target。固定索引为 [`versions/0.1.0-alpha.3.toml`](https://release.scoop-lang.org/versions/0.1.0-alpha.3.toml)，归档位于 `0.1.0-alpha.3/` 下。
 
 ```sh
 sh -n install.sh tools/publish_release_index.sh
@@ -139,13 +147,14 @@ python3 tools/check_reference.py types ffi    # 指定页面
 
 默认将每个代码块作为单文件程序检查。含 `fun main` 的按原样检查，否则依次尝试作为顶层声明、作为 `main` 中的语句。演示编译错误的代码块在 `<pre>` 上标注 `data-check="error"`，项目示例标注 `data-project="NAME"`，复用 `examples/NAME/Cone.toml` 检查源码。依赖额外文件、无法单独检查的片段标注 `data-check="skip"`。
 
-更新技术说明时，以 Scoop 仓库当前 `docs/specs/`、CLI 定义、[官方 registry](https://registry.scoop-lang.org/index.html) 和 [基础库源码](https://github.com/scoop-lang/scoop-base-cones)为依据，区分已实现能力与后续设计；历史里程碑中的后端名称和旧工具包说明可能已经过时。修改共享示例后重新验证，构建时嵌入源码与实际预期输出。API 页面由 `scoop doc` 生成，应从匹配工具链的文档目录复制，不直接修改 `dist/api/`。
+更新技术说明时，以 Scoop 仓库当前 `docs/specs/`、CLI 定义、[官方 registry](https://registry.scoop-lang.org/index.html) 和 [基础库源码](https://github.com/scoop-lang/scoop-base-cones) 为依据，区分已实现能力与后续设计；历史里程碑中的后端名称和旧工具包说明可能已经过时。修改共享示例后重新验证，构建时嵌入源码与实际预期输出。构建脚本自动提取同版 API 文档，无需手动修改 `dist/api/`。
 
 ## 部署
 
 本站通过 [Release website](.github/workflows/release.yml) 工作流发布到 GitHub Pages，正式地址为 <https://scoop-lang.org>。以下事件会发布网站：
 
 - 推送到 `main`。
+- 每 4 小时对比工具链索引和线上 `/release.txt`。只有版本变化才会触发定时构建和部署。
 - 发布正式 GitHub Release，构建该 Release 的 tag；预发布版本不会上线。
 - 在 Actions → Release website → Run workflow 中选择分支并手动运行。
 
@@ -153,30 +162,9 @@ python3 tools/check_reference.py types ffi    # 指定页面
 
 ### 发布用的 API 文档
 
-CI 使用仓库内的 `data/api-docs.tar.xz`，不依赖 runner 上预装 Scoop。压缩包顶层就是 `scoop doc` 生成的站点，包含 `index.html`、`assets/` 和 `c/`，不套额外的目录。当前快照取自 Scoop `0.1.0-alpha.3`（revision `8efe3a6de68016df351e22d29d31375db304005c`）的 `aarch64-apple-darwin` 目标包，包含 `scoop.core`、`scoop.std`、`scoop.platform` 和 `scoop.test`。其他库独立发布，常用库页面链接各库的使用说明。
+CI 与本地都使用 `python3 tools/build.py`，无需预装 Scoop。构建脚本按清单中 `targets` 和 `archives` 的关联定位目标包，优先使用 `aarch64-apple-darwin`，没有该目标时使用清单中首个宿主的默认目标。核对文件大小与 SHA-256 后，只复制其中 `docs/<target-triple>/` 下的公开文档到 `dist/api/`。目前包含 `scoop.core` 和 `scoop.test`。其余库可在项目中用 `scoop doc . --output-dir target/docs` 生成文档。
 
-更新工具链、生成并检查新的 API 文档后，在网站仓库根目录执行：
-
-```sh
-# 可替换为 scoop doc --output-dir 指定的目录。
-# scoopup show 可查看已选版本的 Root。
-api_docs="/path/to/toolchain/docs/aarch64-apple-darwin"
-test -f "$api_docs/index.html" && COPYFILE_DISABLE=1 tar \
-  --exclude='.DS_Store' --exclude='._*' --exclude='.scoop-doc.json' \
-  -cJf data/api-docs.tar.xz -C "$api_docs" .
-```
-
-将快照和对应的页面修改一起提交；在提交说明中记录工具链版本或 Scoop commit，以及文档目标平台。无需提交展开后的数千个 HTML 文件。若切换目标平台或升级生成器后文档路径变化，检查官网中指向具体 API 页面的链接。
-
-本地复现 CI 构建（先按上文安装 Ruby 依赖）：
-
-```sh
-mkdir -p tmp
-api_dir="$(mktemp -d "$PWD/tmp/api.XXXXXX")"
-tar -xJf data/api-docs.tar.xz -C "$api_dir"
-python3 tools/build.py --api-docs "$api_dir"
-rm -rf "$api_dir"
-```
+本机已安装的文档位于 `~/.scoop/toolchains/<version>-<host>/docs/<target-triple>`。用 `scoopup show` 查看所选工具链根目录。预览时可以用 `--api-docs` 指定该目录下的一份目标文档。无需在网站仓库中维护 API 压缩包。
 
 ### 首次配置 GitHub Pages
 

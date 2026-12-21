@@ -7,6 +7,8 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  schedule:
+    - cron: '17 */4 * * *'
 
 permissions:
   contents: read
@@ -17,8 +19,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  check:
     if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.release.outputs.current != 'true' }}
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check for a new toolchain
+        id: release
+        if: github.event_name == 'schedule'
+        run: |
+          latest="$(python3 tools/build.py --print-release)"
+          current="$(curl -fsSL --retry 2 --max-time 20 https://scoop-lang.org/release.txt)"
+          if [ "$latest" = "$current" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test installers, publication and website build
+        if: steps.release.outputs.current != 'true'
+        run: |
+          sh -n install.sh
+          python3 -m unittest discover -s tools/tests
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -34,11 +67,6 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Check the installer
-        run: |
-          sh -n install.sh
-          python3 -m unittest discover -s tools/tests
-
       - name: Set up Ruby and install locked gems
         uses: ruby/setup-ruby@v1
         with:
@@ -48,14 +76,8 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Unpack API documentation
-        run: |
-          mkdir -p "$RUNNER_TEMP/api-docs"
-          tar -xJf data/api-docs.tar.xz -C "$RUNNER_TEMP/api-docs"
-          test -f "$RUNNER_TEMP/api-docs/index.html"
-
-      - name: Build website and guides
-        run: python3 tools/build.py --api-docs "$RUNNER_TEMP/api-docs"
+      - name: Build website, guides and matching API documentation
+        run: python3 tools/build.py
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
@@ -63,7 +85,8 @@ jobs:
           path: dist
 
   windows-installer:
-    if: github.event_name != 'release' || !github.event.release.prerelease
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     permissions:
       contents: read

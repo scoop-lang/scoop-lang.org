@@ -22,6 +22,8 @@ order: 20
 | `scoop pm registry add` | 添加源码包及配套的目标归档，更新包索引 |
 | `scoop pm registry check` | 与已有的目录比较，验证新增版本和归档 |
 | `scoop pm registry yank` / `unyank` | 撤回或恢复指定版本 |
+| `scoop pm registry reindex` | 重建搜索目录，从源码归档补齐缺失的版本详情 |
+| `scoop pm publish --registry local` | 在本机仓库发布版本，供其他本机项目试用 |
 
 以上命令在本地操作。上传归档、发布索引和刷新缓存由站点的部署流程负责。可以用 `scoop pm registry --help` 查看命令列表。
 
@@ -34,6 +36,12 @@ order: 20
 ```text
 site/
 ├── config.json
+├── packages.json
+├── metadata/
+│   └── org.example/
+│       └── answer/
+│           ├── 1.0.0.json
+│           └── 1.1.0.json
 ├── packages/
 │   └── org.example/
 │       ├── answer.json
@@ -61,7 +69,7 @@ registry URL 参与来源选择和缓存定位。应在首次发布前确定长�
 
 库的开发仓库、registry 维护仓库和对外静态目录承担不同工作：库仓库保存源码与测试，registry 维护仓库记录版本变更，部署产物只包含客户端需要的文件及可选说明页面。workspace 的每个 Cone 各有自己的索引和归档，不把整个 workspace 当成一个包发布。
 
-同一个包索引的写入需要串行进行，例如由同一个部署任务合并变更。每次以当前完整索引为基础追加版本，避免两个任务分别写回而丢失另一方的版本。客户端不需要全局包列表、搜索页面、数据库或动态查询接口。
+同一个包索引的写入需要串行进行。每次以当前索引为基础追加版本，避免两个任务分别写回而丢失另一方的版本。构建只需读取用到的包索引和归档。`scoop pm search` 和 `scoop pm info` 还会读取根目录的 `packages.json`，`info` 再读取 `metadata/<group>/<name>/<version>.json`。更新旧站点时，在本地运行 `scoop pm registry reindex --root site` 生成这些文件。
 
 ### 2.3 每个版本需要哪些信息
 
@@ -84,7 +92,7 @@ registry URL 参与来源选择和缓存定位。应在首次发布前确定长�
 | --- | --- |
 | Registry | `{"kind":"registry","registry":"https://packages.example.org/scoop/"}` |
 | Git | `{"kind":"git","git":"仓库 URL","commit":"完整 commit ID","subdir":"包目录"}` |
-| 系统库 | `{"kind":"sysroot"}`，仅限 `scoop` 组的四个系统库 |
+| 默认查找 | `{"kind":"sysroot"}`，先查本地匹配产物，缺少时按默认 registry 解析 |
 
 版本要求与 `Cone.toml` 相同，例如 `1.0.0` 表示兼容范围，`=1.0.0` 才表示精确版本。每个非 core 包的索引必须包含 `scoop:scoop.core` 的 `=0.1.0` 依赖；即使源码清单省略了这个隐式依赖，也要在索引中展开。普通包使用 sysroot 来源即可，不必把 core 上传到 registry。
 
@@ -167,7 +175,14 @@ scoop pm registry check --root site --against baseline
 python3 -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
-此时 base 是 `http://127.0.0.1:8765/`。客户端请求 `/config.json`、`/packages/org.example/answer.json` 和索引指定的归档。registry 不接受 `file://` base，本地目录也需要通过 HTTP 暴露。Python 的这个服务用于本地演示；正式托管可用第 6 节的方式。[Python 官方说明](https://docs.python.org/3/library/http.server.html)
+此时 base 是 `http://127.0.0.1:8765/`。在原终端用以下命令检查搜索和包详情。
+
+```sh
+scoop pm search answer --registry http://127.0.0.1:8765/
+scoop pm info org.example:answer --registry http://127.0.0.1:8765/
+```
+
+消费项目还会请求 `/config.json`、`/packages/org.example/answer.json` 和索引指定的归档。自建 registry 使用 HTTP(S) 地址，本机的 `local` 仓库可以直接读写。这里的 [Python HTTP 服务](https://docs.python.org/3/library/http.server.html) 仅供本机演示。
 
 ### 4.4 由消费者下载并编译
 
@@ -294,7 +309,7 @@ default = "https://packages.example.org/scoop/"
 "org.example:answer" = "1.0.0"
 ```
 
-没有显式指定来源时，四个系统库 `scoop.core`、`scoop.std`、`scoop.platform`、`scoop.test` 使用目标包中的预编译产物。其他库依次采用当前 Cone、工作区根、用户配置中的默认 registry。都未配置时，使用 `https://registry.scoop-lang.org/`。发布时，包管理器会把普通依赖使用的 registry URL 写入归档的清单。
+没有显式指定来源时，先查找 `--cone-path` 和目标工具链中匹配的库。当前目标包提供 `scoop.core` 和 `scoop.test`。`scoop.std`、`scoop.platform` 等独立发布的库通常从默认 registry 获取。默认 registry 依次取自当前 Cone、工作区根和用户配置，均未配置时使用 `https://registry.scoop-lang.org/`。
 
 ```sh
 scoop pm resolve consumer

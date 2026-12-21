@@ -1,0 +1,23 @@
+# Only the release manifest determines which hosts and targets appear.
+# Each host has a display name and build instructions.
+[hosts]
+aarch64-apple-darwin = ["Apple Silicon macOS", "安装 Xcode 或 Command Line Tools 和 macOS SDK。可追加 Intel Mac 目标。"]
+x86_64-unknown-linux-gnu = ["x86-64 GNU/Linux", "需要 GCC、GNU ld 与开发文件。可追加 x86-64 musl 目标。"]
+aarch64-unknown-linux-gnu = ["ARM64 GNU/Linux", "需要 GCC、GNU ld 与开发文件。可追加 ARM64 musl 目标。"]
+x86_64-pc-windows-gnullvm = ["x64 Windows", "默认目标需要 Visual Studio C++ Build Tools 和 Windows SDK。两个 LLVM-MinGW 目标自带相应的 SDK。"]
+
+# Each target has the source selection keys (os, arch, env) and a description.
+[targets]
+aarch64-apple-darwin = ["darwin", "aarch64", "none", "macOS，Apple Clang 与系统 SDK"]
+x86_64-apple-darwin = ["darwin", "x86_64", "none", "Intel macOS，可在 Apple Silicon 宿主上交叉编译"]
+aarch64-apple-ios = ["ios", "aarch64", "none", "iOS 真机，使用 Xcode 的 iPhoneOS SDK"]
+aarch64-apple-ios-sim = ["ios", "aarch64", "simulator", "iOS 模拟器，使用 iPhoneSimulator SDK"]
+aarch64-unknown-linux-ohos = ["hmos", "aarch64", "ohos", "鸿蒙 ARM64，目标包提供原生 SDK"]
+wasm32-unknown-wasmgc = ["none", "wasm32", "wasmgc", "Wasm GC，由浏览器或 Node.js 引擎回收托管对象"]
+aarch64-unknown-linux-gnu = ["linux", "aarch64", "gnu", "ARM64 Linux，glibc，默认动态链接"]
+aarch64-unknown-linux-musl = ["linux", "aarch64", "musl", "ARM64 Linux，musl，默认静态链接"]
+x86_64-unknown-linux-gnu = ["linux", "x86_64", "gnu", "Linux glibc，默认动态链接"]
+x86_64-unknown-linux-musl = ["linux", "x86_64", "musl", "Linux musl，默认静态链接"]
+x86_64-pc-windows-msvc-ucrt = ["windows", "x86_64", "msvc-ucrt", "使用 Microsoft SDK/MSVC 工具集（cl 或 clang-cl）、UCRT、MSVC STL"]
+x86_64-w64-windows-llvm-mingw-ucrt = ["windows", "x86_64", "llvm-mingw-ucrt", "LLVM-MinGW、UCRT、libc++"]
+x86_64-w64-windows-llvm-mingw-msvcrt = ["windows", "x86_64", "llvm-mingw-msvcrt", "LLVM-MinGW、旧版 msvcrt.dll、libc++"]

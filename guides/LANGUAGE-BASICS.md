@@ -36,7 +36,7 @@ Windows 工具包的主驱动名为 `sco`，对应命令写作 `sco run hello.sc
 Hello, Scoop!
 ```
 
-`fun` 声明函数，`main` 是程序入口，`println` 输出一行文本。单文件模式默认使用 core 与 std，不需要为这个例子编写 `Cone.toml`、`package` 或 `import`；也不会自动读取旁边的 `Cone.toml`。需要多文件和额外依赖时，再创建 Cone 项目。
+`fun` 声明函数，`main` 是程序入口，`println` 输出一行文本。单文件只隐式依赖 `scoop.core`，运行这个例子无需联网，也无需写 `Cone.toml`、`package` 或 `import`。需要集合扩展等其他功能时，可以在[文件头声明依赖](../docs/install.html#single-file-deps)。要一起编译多个文件，请[创建 Cone 项目](../docs/install.html#project)，运行时传入项目目录。
 
 代码通常每行一条语句，不必加分号。用 `//` 写行注释，用 `/* … */` 写块注释。下文没有完整 `main` 的语句片段，可以分别放入上面的 `main` 中运行；以 `fun` 开头的函数示例放在文件顶层。
 

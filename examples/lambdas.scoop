@@ -1,8 +1,11 @@
+//! dep: scoop:scoop.std:0.1.2
+
 import scoop.collections.*
 import scoop.text.*
 
 fun repeat(times: Int, action: (Int) -> Unit) {
-    for (i in 0 until times) action(i)
+    for (i in 0 until times)
+        action(i)
 }
 
 class Cell(var value: Int)
@@ -32,6 +35,7 @@ fun main() {
     println(result.joinToString(", "))
 
     val lengths = HashMap<String, Long>()
-    for (w in words) lengths[w] = w.charLength
+    for (w in words)
+        lengths[w] = w.charLength
     println(lengths["scoop"] ?: 0L)
 }

@@ -9,3 +9,6 @@ kind = "executable"
 [dependencies]
 "scoop:scoop.asyncio" = "0.1.1"
 "scoop:scoop.http.server" = "0.1.1"
+
+[build-dependencies]
+"scoop:scoop-codec-generator" = "0.1.0"

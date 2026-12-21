@@ -8,10 +8,9 @@ import os
 import re
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 from urllib.parse import quote
-
-import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {
@@ -57,11 +56,11 @@ def rewrite(document, release_dir, base_url):
     name(document["release"])
     name(release_dir)
     bundled = document["schema"] == 3
-    locations = (
-        {document["tooling"]: "shared"}
-        if bundled
-        else {document["sources"]: "shared", document["tools"]: "shared"}
-    )
+    locations = {}
+    if not bundled:
+        locations = {document["sources"]: "shared", document["tools"]: "shared"}
+    elif "tooling" in document:
+        locations[document["tooling"]] = "shared"
     if "vendor-llvm" in document:
         locations[document["vendor-llvm"]] = "shared"
 

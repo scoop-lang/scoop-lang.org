@@ -71,7 +71,7 @@ function Install-ScoopToolchain {
         } elseif ($item.StartsWith('--dist-server=')) {
             $scoopServer = $item.Substring('--dist-server='.Length)
         } elseif ($item -in '--help', '-h') {
-            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component tooling] [--skip-docs] [--home DIR] [--dist-server URL]'
+            Write-Host 'Usage: install.ps1 [VERSION] [--target TARGET] [--component NAME[,NAME...]] [--skip-docs] [--home DIR] [--dist-server URL]'
             Write-Host 'All arguments are passed to scoopup toolchain install.'
             Write-Host 'Set SCOOP_NO_MODIFY_PATH=1 to leave the user PATH unchanged.'
             return 0

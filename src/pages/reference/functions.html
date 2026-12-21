@@ -339,5 +339,11 @@ fun main() {
   <li><code>startCoroutine</code>、<code>launch</code>、<code>async</code> 启动的子任务继承启动时的绑定快照，之后父子任务各自的重新绑定互不影响。普通闭包不会捕获 Context。</li>
 </ul>
 
-<h2 id="compat-modifiers">兼容修饰符</h2>
-<p><code>inline</code>、<code>noinline</code>、<code>crossinline</code>、<code>reified</code> 与 <code>tailrec</code> 为兼容 Kotlin 源码而被接受，但解析后<strong>完全忽略</strong>：它们不会内联、不做尾递归优化、不放宽 lambda 中的 <code>return</code> 或捕获限制。泛型本来就是单态化的，不需要 <code>reified</code>；是否内联由编译器自行决定。</p>
+<h2 id="compat-modifiers">inline 与兼容修饰符</h2>
+<p><code>inline</code> 建议编译器在优化构建中尝试内联。编译器在每个调用点独立决定是否展开。标在属性上时，建议适用于该属性已有的 getter 和 setter。单独标在访问器上时只作用于这个访问器。覆写方法使用自身的标记。</p>
+<pre><code class="language-scoop">inline fun twice(value: Int): Int = value * 2
+
+fun main() {
+    println(twice(21))  // 42
+}</code></pre>
+<p>加上 <code>inline</code> 不会改变参数求值顺序、闭包捕获或 <code>return</code> 的范围。<code>noinline</code>、<code>crossinline</code>、<code>reified</code> 和 <code>tailrec</code> 只用于兼容 Kotlin 语法。泛型通过单态化实现，<code>tailrec</code> 也不保证常量栈空间。</p>

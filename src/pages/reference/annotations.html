@@ -105,7 +105,7 @@ public interface ValueDecoder&lt;T&gt; {
     public fun decode(decoder: Decoder): T
 }</code></pre>
 <p>要为 <code>User</code> 生成编解码方法，在实际实现接口的 companion 或独立 codec 类型上标注 <code>@GenerateWith</code>。下面的 <code>User.Companion</code> 声明了两个接口，并用 <code>"scoop.codec"</code> 为它们生成 <code>encode</code> 和 <code>decode</code>。只需要一个方向时，只声明并选择对应的接口。</p>
-<p>在项目中添加 <a href="../docs/install.html#manifest"><code>scoop.json</code> 依赖</a>后，将示例保存到 <code>src/main.scoop</code>。</p>
+<p>按<a href="../docs/install.html#manifest">快速开始</a>为项目添加 <code>scoop.json</code> 和编解码生成器，接着把示例保存到 <code>src/main.scoop</code>。</p>
 <pre data-project="json"><code class="language-scoop">package dev.example
 
 import scoop.json.*
@@ -161,7 +161,7 @@ fun main() {
 <p><code>file</code> 是与主机路径无关的逻辑路径，例如 <code>dev.example:app:0.1.0/src/main.scoop</code>。<code>currentSourceLocation</code> 只能直接调用，不能取函数引用。测试库的断言就是这样记录失败位置的。</p>
 
 <h2 id="compile-time-inputs">编译期输入</h2>
-<p><code>scoop.compiler</code> package 提供在编译期读取文件与环境的函数。它们不在默认 prelude 中，需要显式导入；实参必须是常量，结果在编译期嵌入程序，没有运行期入口，也不能取函数引用。</p>
+<p><code>scoop.compiler</code> 包提供在编译期读取文件与环境的函数。可以先导入，也可以写完整名称，例如 <code>scoop.compiler.env("SCOOP_VERSION")</code>。实参必须在编译期确定。结果会嵌入程序，这些函数没有运行期入口，也不能取函数引用。</p>
 <div class="table-wrap"><table>
   <tr><th>函数</th><th>结果</th></tr>
   <tr><td><code>includeStr(path: String): String</code></td><td>文件内容，必须是合法 UTF-8，原样保留</td></tr>
@@ -183,7 +183,7 @@ fun main() {
   <li>相对路径以<strong>所在源文件的目录</strong>为基准，而不是当前工作目录。所有路径（包括 symlink 的目标）都必须位于定义它的 Cone 目录之内，越界是编译错误。</li>
   <li><code>includeDir</code> 的 glob 匹配完整的相对路径：<code>*</code> 匹配一段中的任意字符，<code>?</code> 匹配一个字符，<code>[…]</code> 是字符组，完整一段的 <code>**</code> 匹配任意层目录。没有隐式的 <code>.gitignore</code> 或隐藏文件排除。</li>
   <li><code>env</code> 只能读取 <code>SCOOP_</code> 前缀的变量，其他名称是编译错误；变量不存在为 <code>None</code>，存在但为空为 <code>Some("")</code>。交叉编译时读取的是编译机的环境。</li>
-  <li><code>includeStr</code> 与 <code>env</code> 的结果可以用于 <code>const val</code>；文件或环境变化时，相关代码会重新编译。</li>
+  <li><code>includeStr</code>、<code>includeBytes</code> 和 <code>env</code> 的结果可以用于 <code>const val</code>。例如 <code>const val logo: Array&lt;Byte&gt; = includeBytes("logo.png")</code>。文件或环境变化时，构建工具会重新编译相关代码。</li>
 </ul>
 
 <h2 id="inspection">值观察与调试输出</h2>
@@ -210,4 +210,13 @@ fun main() {
 
 <h2 id="generators">代码生成器</h2>
 <p>核心库注解 <code>@GenerateWith</code> 的第一个参数是生成器名，第二个参数是字符串数组，每项写出实现者已声明或继承的完整接口类型，如 <code>"ValueDecoder&lt;User&gt;"</code>。构建时，生成器返回普通 Scoop 方法体，由编译器在实现者的作用域内检查。</p>
-<p>使用工具链自带的生成器时，<code>scoopc</code> 会在自己的目录中自动找到对应的程序。<code>scoop.codec</code> 对应 <code>scoop-codec-generator</code>，用来生成编解码方法。<code>scoop.cli</code> 对应 <code>scoop-cli-generator</code>，为 <code>CliArguments&lt;T&gt;</code> 生成参数布局和绑定方法。<code>scoop.db</code> 对应 <code>scoop-db-generator</code>，为结构体生成数据库行的读写方法。见<a href="stdlib.html#sqlite-example">数据库示例</a>、<a href="stdlib.html#cli-example">命令行示例</a>和<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/generator-protocol/PROTOCOL.md">自定义生成器协议</a>。</p>
+<p>在项目的 <code>Cone.toml</code> 里用 <code>[build-dependencies]</code> 声明用到的生成器。也可以在项目根目录执行下面的命令，添加编解码生成器。</p>
+<pre><code class="language-sh">scoop pm add scoop:scoop-codec-generator --version 0.1.0 --purpose build</code></pre>
+<p>包管理器把生成器及其依赖单独锁定在 <code>Cone.lock</code> 中。交叉编译时，工具链为构建机编译和缓存生成器，为应用的目标平台编译 <code>[dependencies]</code> 中的库。</p>
+<div class="table-wrap"><table>
+  <tr><th>注解中的名称</th><th>构建依赖</th><th>生成内容</th></tr>
+  <tr><td><code>scoop.codec</code></td><td><code>scoop:scoop-codec-generator</code></td><td><a href="#codecs">编解码方法</a></td></tr>
+  <tr><td><code>scoop.cli</code></td><td><code>scoop:scoop-cli-generator</code></td><td><a href="stdlib.html#cli-example">命令行参数布局和绑定方法</a></td></tr>
+  <tr><td><code>scoop.db</code></td><td><code>scoop:scoop-db-generator</code></td><td><a href="stdlib.html#sqlite-example">数据库行的读写方法</a></td></tr>
+</table></div>
+<p>单文件程序或未声明构建依赖的项目可以用 <code>scoop install scoop:scoop-codec-generator</code> 将工具安装到用户目录。其他生成器换成表中对应的坐标即可。开发自己的生成器时可以用 <code>--generator NAME=PATH</code> 指定程序。详见<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/generator-protocol/PROTOCOL.md">生成器协议</a>。</p>
