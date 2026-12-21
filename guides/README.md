@@ -18,8 +18,9 @@ order: 0
 
 ## 使用和发布库
 
-- [创建带测试的项目](../docs/install.html#project)，再[添加第一个 JSON 依赖](../docs/install.html#manifest)。
-- 根据任务选择[常用库](../reference/stdlib.html)，在[官方 registry](https://registry.scoop-lang.org/index.html) 核对可用版本和目标平台。
+- 把第一个程序[编译成 WebAssembly](../docs/install.html#wasm)，在 Node.js 中运行。
+- [创建带测试的项目](../docs/install.html#project)，再[添加 JSON 库和生成器](../docs/install.html#manifest)。
+- 根据任务选择[常用库](../reference/stdlib.html)，用 `scoop pm search` 和 `scoop pm info` 查阅[官方 registry](https://registry.scoop-lang.org/index.html) 中的版本和目标平台。
 - 按照[发布指南]({{ '/registry.html' | relative_url }})打包一个库，建立本地 registry，再从另一个项目下载并运行它。
 
 ## 查阅资料

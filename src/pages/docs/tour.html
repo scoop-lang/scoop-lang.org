@@ -11,6 +11,7 @@
 <h2 id="structs">把车次和状态放在一起</h2>
 <p>每趟车都有目的地和状态。<code>struct Train</code> 把两个字段放在一起，<code>val</code> 表示构造后不能改写这个字段。<code>board</code> 是一张以车次为键的表。<code>main</code> 先填入三条记录，再按命令行里的顺序逐个查询。</p>
 {{example trains nooutput}}
+<p>文件头的 <code>//! dep:</code> 让包管理器取回指定版本的 <code>scoop.std</code>。接着，<code>import scoop.collections.*</code> 让程序可以直接写出集合类型的名称。第一次运行需要联网获取依赖，后续运行会复用本地缓存。</p>
 
 <h2 id="enums">D38 的 8 分钟从哪里来</h2>
 <p>在 <code>main</code> 中找到 <code>board["D38"]</code>。创建这趟车时，<code>Status.Delayed(8)</code> 同时记下了“晚点”和分钟数。准点和停运都用不到这个数字，所以 <code>OnTime</code> 和 <code>Cancelled</code> 不带参数。</p>

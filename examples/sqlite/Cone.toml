@@ -11,3 +11,6 @@ kind = "executable"
 "scoop:scoop.db" = "0.1.0"
 "scoop:scoop.db.sql" = "0.1.0"
 "scoop:scoop.db.sqlite" = "0.1.0"
+
+[build-dependencies]
+"scoop:scoop-db-generator" = "0.1.0"

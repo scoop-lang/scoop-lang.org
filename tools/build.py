@@ -15,19 +15,28 @@ the page). Fragments may embed verified examples from examples/ with
 guides/examples/. Use ``{{output NAME}}`` for the recorded output on its own.
 Project examples use NAME/Cone.toml and NAME/src/main.scoop.
 ``{{reference-sections}}`` indexes the headings in the reference chapters.
-``{{root}}`` expands to the site root and ``{{release}}`` to the toolchain version.
+``{{root}}`` expands to the site root. ``{{release}}``, ``{{manifest}}``,
+``{{host-count}}``, ``{{target-count}}``, ``{{host-rows}}`` and ``{{target-rows}}``
+come from one toolchain release.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
-import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
+import tomllib
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urljoin
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
@@ -50,7 +59,8 @@ NAV = [
     ("api", "api/index.html", "API 文档"),
 ]
 
-RELEASE = "0.1.0-alpha.3"
+LATEST_URL = "https://release.scoop-lang.org/latest.toml"
+API_TARGET = "aarch64-apple-darwin"
 
 # Book chapters corresponding to the former /guides/ui*.html URLs.
 BOOK_CHAPTERS = {
@@ -117,6 +127,136 @@ REFERENCE = [
 REFERENCE_PAGES = [page for _, pages in REFERENCE for page in pages]
 
 
+def release_file(url: str):
+    if not url.startswith(urljoin(LATEST_URL, "/")):
+        raise ValueError(f"unexpected distribution URL: {url}")
+    request = Request(url, headers={"User-Agent": "scoop-lang.org/1.0"})
+    try:
+        return urlopen(request, timeout=30)
+    except OSError as error:
+        if isinstance(error, HTTPError):
+            error.close()
+        raise OSError(f"cannot fetch {url}: {error}") from error
+
+
+def fetch_toml(url: str) -> dict:
+    with release_file(url) as response:
+        return tomllib.load(response)
+
+
+def latest_release() -> tuple[str, str]:
+    index = fetch_toml(LATEST_URL)
+    release = index.get("release")
+    path = index.get("manifest")
+    if (
+        type(index.get("schema")) is not int
+        or index["schema"] != 1
+        or not isinstance(release, str)
+        or not re.fullmatch(
+            r"\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?", release, re.ASCII
+        )
+        or not isinstance(path, str)
+        or not path.endswith(".toml")
+    ):
+        raise ValueError(f"invalid toolchain index at {LATEST_URL}")
+    return release, urljoin(LATEST_URL, path)
+
+
+def release_manifest(release: str, url: str) -> dict:
+    manifest = fetch_toml(url)
+    if (
+        manifest.get("schema") != 3
+        or manifest.get("release") != release
+        or not all(
+            isinstance(manifest.get(k), dict) and manifest[k]
+            for k in ("hosts", "targets")
+        )
+        or not all(
+            isinstance(host, dict) and host.get("default-target") in manifest["targets"]
+            for host in manifest["hosts"].values()
+        )
+    ):
+        raise ValueError(f"invalid manifest for Scoop {release} at {url}")
+    return manifest
+
+
+def render_release(release: str, url: str, manifest: dict) -> dict[str, str]:
+    """Use the manifest for availability and local notes for display order and prose."""
+    with (SRC / "platforms.toml").open("rb") as source:
+        notes = tomllib.load(source)
+    hosts = manifest["hosts"]
+    targets = manifest["targets"]
+    host_rows = []
+    for triple in notes["hosts"] | hosts:
+        if triple not in hosts:
+            continue
+        host = hosts[triple]
+        label, setup = notes["hosts"].get(triple, (triple, "—"))
+        requirements = host.get("requirements", {})
+        minimum = requirements.get("minimum_os")
+        if "minimum_libc" in requirements:
+            minimum = f'glibc {requirements["minimum_libc"]}'
+        baseline = f"<br>最低版本 {html.escape(minimum)}" if minimum else ""
+        host_rows.append(
+            f"  <tr><td>{html.escape(label)}{baseline}</td>"
+            f'<td><code>{html.escape(host["default-target"])}</code></td>'
+            f"<td>{html.escape(setup)}</td></tr>"
+        )
+
+    target_rows = []
+    for triple in notes["targets"] | targets:
+        if triple not in targets:
+            continue
+        *conditions, description = notes["targets"].get(triple, ["—"])
+        keys = " / ".join(f"<code>{html.escape(key)}</code>" for key in conditions)
+        target_rows.append(
+            f"  <tr><td><code>{html.escape(triple)}</code></td>"
+            f'<td>{keys or "—"}</td><td>{html.escape(description)}</td></tr>'
+        )
+    return {
+        "release": html.escape(release),
+        "manifest": html.escape(url),
+        "host-count": str(len(hosts)),
+        "target-count": str(len(targets)),
+        "host-rows": "\n".join(host_rows),
+        "target-rows": "\n".join(target_rows),
+    }
+
+
+def download_api_docs(manifest: dict, url: str, destination: Path) -> None:
+    """Publish the docs from the same target package scoopup installs."""
+    triple = API_TARGET
+    if triple not in manifest["targets"]:
+        triple = next(iter(manifest["hosts"].values()))["default-target"]
+    target = manifest["targets"][triple]["target"]
+    archive = manifest["archives"][target]
+    archive_url = urljoin(url, archive["path"])
+    prefix = f"docs/{triple}/"
+    with tempfile.TemporaryFile() as data:
+        with release_file(archive_url) as response:
+            shutil.copyfileobj(response, data)
+        if data.tell() != archive["size"]:
+            raise ValueError(f"size mismatch for {archive_url}")
+        data.seek(0)
+        if hashlib.file_digest(data, "sha256").hexdigest() != archive["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for {archive_url}")
+        data.seek(0)
+        with tarfile.open(fileobj=data, mode="r|xz") as package:
+            for member in package:
+                name = member.name.removeprefix("./")
+                if not member.isfile() or not name.startswith(prefix):
+                    continue
+                path = Path(name.removeprefix(prefix))
+                if path.anchor or ".." in path.parts or path.name == ".scoop-doc.json":
+                    continue
+                output = destination / path
+                output.parent.mkdir(parents=True, exist_ok=True)
+                with package.extractfile(member) as src, output.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
+    if not (destination / "index.html").is_file():
+        raise ValueError(f"missing {prefix}index.html in {archive_url}")
+
+
 def parse_meta(text: str) -> tuple[dict[str, str], str]:
     match = META_RE.match(text)
     if not match:
@@ -130,7 +270,7 @@ def parse_meta(text: str) -> tuple[dict[str, str], str]:
 
 
 def render_output(output: Path) -> str:
-    return f'<div class="output">{html.escape(output.read_text().rstrip())}</div>'
+    return f'<div class="output">{html.escape(output.read_text(encoding="utf-8").rstrip())}</div>'
 
 
 def render_example(match: re.Match[str]) -> str:
@@ -142,7 +282,7 @@ def render_example(match: re.Match[str]) -> str:
         source = project / "src/main.scoop"
         setup = (
             '<details class="example-setup"><summary>Cone.toml · 查看项目依赖</summary>'
-            f'<pre><code class="language-toml">{html.escape(manifest.read_text().rstrip())}</code></pre>'
+            f'<pre><code class="language-toml">{html.escape(manifest.read_text(encoding="utf-8").rstrip())}</code></pre>'
             '</details>'
         )
         label = "src/main.scoop"
@@ -153,7 +293,7 @@ def render_example(match: re.Match[str]) -> str:
             source = GUIDE_EXAMPLES / source.name
         label = source.name
         output = source.with_suffix(".out")
-    code = html.escape(source.read_text().rstrip())
+    code = html.escape(source.read_text(encoding="utf-8").rstrip())
     with_output = output.is_file() and not match.group(2)
     block = (
         f'<div class="codeblock{" has-output" if with_output else ""}">'
@@ -178,7 +318,7 @@ def reference_sections() -> str:
     links = []
     for page, chapter in REFERENCE_PAGES:
         path = PAGES / page
-        for anchor, heading in HEADING_RE.findall(path.read_text()):
+        for anchor, heading in HEADING_RE.findall(path.read_text(encoding="utf-8")):
             title = html.unescape(re.sub(r"<[^>]+>", "", heading))
             links.append(
                 f'<a href="{path.name}#{anchor}">{html.escape(chapter)} · {html.escape(title)}</a>'
@@ -214,9 +354,11 @@ def render_reference(rel: str, root: str, body: str) -> str:
     )
 
 
-def build_page(page: Path, layout: str, out_dir: Path) -> None:
+def build_page(
+    page: Path, layout: str, out_dir: Path, release_fields: dict[str, str]
+) -> None:
     rel = page.relative_to(PAGES)
-    meta, body = parse_meta(page.read_text())
+    meta, body = parse_meta(page.read_text(encoding="utf-8"))
     depth = len(rel.parts) - 1
     root = "../" * depth
     if "redirect" in meta:
@@ -243,32 +385,34 @@ def build_page(page: Path, layout: str, out_dir: Path) -> None:
         .replace("{{description}}", html.escape(meta.get("description", "")))
         .replace("{{nav}}", render_nav(meta.get("nav", ""), root))
         .replace("{{content}}", body)
-        .replace("{{release}}", RELEASE)
         .replace("{{root}}", root)
     )
+    for key, value in release_fields.items():
+        text = text.replace("{{" + key + "}}", value)
     target = out_dir / rel
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text)
-
-
-def default_api_docs() -> Path | None:
-    home = Path(os.environ.get("SCOOP_HOME", Path.home() / ".scoop")) / "docs"
-    if not home.is_dir():
-        return None
-    candidates = sorted(p for p in home.iterdir() if (p / "index.html").is_file())
-    return candidates[0] if candidates else None
+    target.write_text(text, encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument(
+        "--print-release", action="store_true", help="only print the latest version"
+    )
+    api = parser.add_mutually_exclusive_group()
+    api.add_argument(
         "--api-docs",
         type=Path,
-        help="scoop doc output to publish under api/ (default: ~/.scoop/docs/<target>)",
+        help="use local scoop doc output instead of downloading the release's target package",
     )
-    parser.add_argument("--no-api", action="store_true", help="skip copying the API docs")
+    api.add_argument("--no-api", action="store_true", help="skip the API docs")
     args = parser.parse_args()
+
+    release, manifest_url = latest_release()
+    if args.print_release:
+        print(release)
+        return 0
 
     bundle = shutil.which("bundle")
     if bundle is None:
@@ -282,14 +426,17 @@ def main() -> int:
         print("error: run `bundle install` before building the site", file=sys.stderr)
         return result.returncode
 
+    manifest = release_manifest(release, manifest_url)
+    release_fields = render_release(release, manifest_url, manifest)
+    print(f"building for Scoop {release} from {manifest_url}")
     out_dir: Path = args.out
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
 
-    layout = (SRC / "layout.html").read_text()
+    layout = (SRC / "layout.html").read_text(encoding="utf-8")
     for page in sorted(PAGES.rglob("*.html")):
-        build_page(page, layout, out_dir)
+        build_page(page, layout, out_dir, release_fields)
     shutil.copytree(ASSETS, out_dir / "assets")
     shutil.copy2(ROOT / "install.sh", out_dir / "install.sh")
     shutil.copy2(ROOT / "install.ps1", out_dir / "install.ps1")
@@ -297,8 +444,8 @@ def main() -> int:
         EXAMPLES, out_dir / "examples",
         ignore=shutil.ignore_patterns("*.out", "target", "Cone.lock"),
     )
-    for manifest in EXAMPLES.glob("*/Cone.toml"):
-        project = manifest.parent
+    for cone in EXAMPLES.glob("*/Cone.toml"):
+        project = cone.parent
         # Preserve source downloads bookmarked before these examples became projects.
         shutil.copy2(project / "src/main.scoop", out_dir / "examples" / f"{project.name}.scoop")
 
@@ -322,20 +469,22 @@ def main() -> int:
         (out_dir / "guides" / f"{slug}.html").write_text(
             '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
             f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={url}">'
-            f'<title>Scoop 图书</title><a href="{url}">阅读《Scoop UI 编程指南》</a></html>\n'
+            f'<title>Scoop 图书</title><a href="{url}">阅读《Scoop UI 编程指南》</a></html>\n',
+            encoding="utf-8",
         )
 
-    if not args.no_api:
-        api = args.api_docs or default_api_docs()
-        if api is None:
-            print("warning: no API docs found; api/ links will be broken", file=sys.stderr)
-        else:
-            shutil.copytree(api, out_dir / "api")
-            print(f"copied API docs from {api}")
+    if args.api_docs:
+        shutil.copytree(args.api_docs, out_dir / "api")
+    elif not args.no_api:
+        download_api_docs(manifest, manifest_url, out_dir / "api")
 
+    (out_dir / "release.txt").write_text(release + "\n", encoding="utf-8")
     print(f"built site into {out_dir}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, HTTPException, ValueError, KeyError, tarfile.TarError) as error:
+        sys.exit(f"error: {error}")

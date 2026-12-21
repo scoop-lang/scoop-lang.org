@@ -4,9 +4,9 @@ import importlib.util
 import os
 import subprocess
 import sys
+import tomllib
 import unittest
 
-import tomllib
 from support import ROOT, server, temporary
 
 spec = importlib.util.spec_from_file_location(
@@ -164,6 +164,11 @@ class PublicationTests(unittest.TestCase):
                 result["archives"][key]["path"],
                 f"https://release.example/candidate/{platform}/{key}.tar.xz",
             )
+
+        # Recent schema 3 releases distribute editor tooling separately.
+        del manifest["tooling"], manifest["archives"]["tooling"]
+        result = publish.rewrite(manifest, "candidate", "https://release.example")
+        self.assertEqual(set(result["archives"]), set(ids) - {"tooling"})
 
     def test_target_urls_are_independent_of_consumer_host(self):
         mac = "aarch64-apple-darwin"

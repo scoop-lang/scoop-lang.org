@@ -8,3 +8,6 @@ kind = "executable"
 
 [dependencies]
 "scoop:scoop.json" = "0.1.0"
+
+[build-dependencies]
+"scoop:scoop-codec-generator" = "0.1.0"

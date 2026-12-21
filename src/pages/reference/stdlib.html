@@ -3,11 +3,11 @@
 <p class="intro">按任务选库。点击库名阅读说明，展开示例查看项目清单和源码。</p>
 
 <h2 id="usage">哪些库要写进清单</h2>
-<p>在 <code>Cone.toml</code> 中声明代码直接使用的库。比如<a href="#net">问候服务</a>用 <code>scoop.asyncio</code> 启动事件循环，用 <code>scoop.http.server</code> 处理请求。这两个库就够了。服务端库提供了 <code>json()</code>，可以直接把结构体作为 JSON 发回客户端。</p>
+<p>在 <code>Cone.toml</code> 中声明代码直接使用的库。比如<a href="#net">问候服务</a>用 <code>scoop.asyncio</code> 启动事件循环，用 <code>scoop.http.server</code> 处理请求。在 <code>[build-dependencies]</code> 中再加上<a href="annotations.html#generators">编解码生成器</a>，就能调用服务端的 <code>json()</code>，把结构体作为 JSON 发回客户端。</p>
 <p>如果程序还需要从本地文件中解析 JSON，就要再<a href="../docs/install.html#manifest">给项目添加 <code>scoop.json</code></a>。这些库依赖的其他包由包管理器自动解析。</p>
 <div class="callout"><strong>运行本页示例</strong><p>为每个示例单独建一个目录，按路径保存 <code>Cone.toml</code> 和 <code>src/main.scoop</code>，在项目根目录运行 <code>scoop run . --release</code>。带参数的示例会给出完整命令。Windows 上使用 <code>sco</code>。</p></div>
 
-<h2 id="core">先看系统库能做什么</h2>
+<h2 id="core">核心库、测试库和常用依赖</h2>
 <dl class="decisions">
   <dt>保存一组值</dt>
   <dd><a href="core.html#collections"><code>scoop.core</code></a> 里的 <code>Array</code> 和 <code>ArrayList</code> 可以直接用。按键查找、去重或排序时，给项目加上 <code>scoop.std</code>，从 <code>scoop.collections</code> 导入需要的类型和函数。</dd>
@@ -16,7 +16,7 @@
   <dt>写测试</dt>
   <dd>在 <code>[test-dependencies]</code> 声明 <a href="testing.html#setup"><code>scoop.test</code></a>。用 <code>scoop new</code> 创建的默认项目已经有这项配置。</dd>
 </dl>
-<p>这四个库随目标包安装。项目自动依赖 <code>scoop.core</code>，其余按需声明。具体类型、函数和重载见<a href="../api/index.html">系统库 API</a>。</p>
+<p>目标包带有 <code>scoop.core</code> 和 <code>scoop.test</code>。只有核心库是隐式依赖。具体类型、函数和重载见<a href="../api/index.html">系统库 API</a>。<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.std"><code>scoop.std</code></a> 和 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.platform"><code>scoop.platform</code></a> 由 registry 分发，按需加入项目。单文件程序可以在<a href="modules.html#single-file">文件头声明依赖</a>。</p>
 
 <h2 id="data">读写配置与文本</h2>
 <dl class="decisions">
@@ -35,7 +35,7 @@
   {{example regex}}
 </details>
 
-<h2 id="database">查询 SQLite</h2>
+<h2 id="database">查询 SQLite 和远程数据库</h2>
 <p>把数据放进 SQLite 时，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite"><code>scoop.db.sqlite</code></a> 负责打开数据库，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sql"><code>scoop.db.sql</code></a> 提供预编译语句和事务，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db"><code>scoop.db</code></a> 把结果中的列映射到结构体。示例用 <code>scoop.asyncio</code> 驱动异步查询。</p>
 <details class="recipe" id="sqlite-example">
   <summary>在内存中统计未完成的任务</summary>
@@ -44,11 +44,12 @@
   <p>这里的 <code>count(*)</code> 没有分组，即使没有匹配的任务也会返回一行。换成普通查询时，要处理 <code>records.next()</code> 返回 <code>None</code> 的情况。</p>
 </details>
 <p>要把对象写回数据库，可以跟着<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.db.sqlite/examples/records">事务与参数绑定示例</a>建表、插入记录，再按列名读回。</p>
+<p>连接远程数据库时，按服务端选择 <a href="https://github.com/scoop-lang/scoop-databases/tree/main/packages/scoop.db.postgresql"><code>scoop.db.postgresql</code></a> 或 <a href="https://github.com/scoop-lang/scoop-databases/tree/main/packages/scoop.db.mysql"><code>scoop.db.mysql</code></a>。两者都支持 <code>scoop.db.sql</code> 的事务接口。MongoDB 和 SurrealDB 各有独立的<a href="https://github.com/scoop-lang/scoop-databases">客户端和数据模型</a>。</p>
 
 <h2 id="net">发请求或提供 HTTP 服务</h2>
 <dl class="decisions">
   <dt>请求一个 URL</dt>
-  <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.url"><code>scoop.url</code></a> 解析地址，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.client"><code>scoop.http.client</code></a> 处理请求、重定向和连接池。示例中的请求在 <code>scoop.asyncio</code> 事件循环中执行。运行 <code>scoop example http/get</code> 可查看配套的本地客户端和服务端。</dd>
+  <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.url"><code>scoop.url</code></a> 解析地址，<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.client"><code>scoop.http.client</code></a> 处理请求、重定向和连接池。示例中的请求在 <code>scoop.asyncio</code> 事件循环中执行。<a href="../docs/install.html#example-reader">安装示例阅读器</a>后，运行 <code>scoop example http/get</code> 可查看配套的本地客户端和服务端。</dd>
   <dt>接收请求</dt>
   <dd>用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.http.server"><code>scoop.http.server</code></a> 注册路由，在处理函数里读取查询参数或请求体。下例中，GET 和 POST 都返回同一种结构体。</dd>
   <dt>复用已有连接</dt>
@@ -107,4 +108,7 @@ $ curl -X POST -H 'content-type: application/json' -d '{"name":"Ada"}' http://12
 <p>播放桌面提示音时，可以用 <a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src/scoop.audio"><code>scoop.audio</code></a> 预载 WAV，触发时直接播放。音频由程序持续生成时，改为送入 PCM 流，同一个输出设备可以混合两种声音。</p>
 
 <h2 id="examples">查版本和更多示例</h2>
-<p>在<a href="https://registry.scoop-lang.org/index.html">包索引</a>选中要用的版本，展开包名查看支持目标和直接依赖。项目已经锁定的版本以 <code>Cone.lock</code> 为准。需要完整源码时，可浏览<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src">基础库仓库</a>中的各库目录。</p>
+<p>在终端搜索关键词后，用 <code>info</code> 查看具体包的说明、版本与支持平台。例如，下面的命令筛选支持 x86-64 GNU/Linux 的数据库驱动，再查看 SQLite 驱动的详情。</p>
+<pre><code class="language-sh">scoop pm search 数据库 --target x86_64-unknown-linux-gnu
+scoop pm info scoop:scoop.db.sqlite</code></pre>
+<p><a href="https://registry.scoop-lang.org/index.html">官方 registry</a> 也会列出可用版本。项目实际使用的版本以 <code>Cone.lock</code> 为准。要核对依赖中函数的参数和返回值，可以<a href="../docs/install.html#api-reader">为项目生成 API 文档</a>，也可以阅读<a href="https://github.com/scoop-lang/scoop-base-cones/tree/main/src">基础库源码</a>。</p>

@@ -11,7 +11,7 @@
 </ul>
 
 <h2 id="manifest">Cone.toml</h2>
-<p>多文件项目是一个包含 <code>Cone.toml</code> 的目录，用 <code>scoop new --group dev.example app</code> 创建：</p>
+<p>用 <code>scoop new --group dev.example server</code> 创建项目。下面的 <code>Cone.toml</code> 展示了几种依赖来源。使用时只保留需要的条目，并替换示例路径和地址。</p>
 <pre><code class="language-toml">schema = 1
 
 [cone]
@@ -21,7 +21,7 @@ version = "0.1.0"
 kind = "executable"          # 或 "library"
 
 [dependencies]
-"scoop:scoop.std" = "0.1.0"                                         # 随工具链发布的系统库
+"scoop:scoop.std" = "0.1.0"                                         # 默认从 registry 获取
 "scoop:scoop.json" = "0.1.0"
 "dev.example:model" = { path = "../model" }                         # 本地源码
 "org.example:http" = { github = "example/http", tag = "v1.2.0" }    # Git / GitHub
@@ -29,11 +29,15 @@ kind = "executable"          # 或 "library"
 "org.vendor:codec" = { version = "=2.0.1", artifact = "../artifacts/codec.slib" }
 
 [test-dependencies]
-"scoop:scoop.test" = "0.1.0"</code></pre>
+"scoop:scoop.test" = "0.1.0"
+
+[build-dependencies]
+"scoop:scoop-codec-generator" = "0.1.0"</code></pre>
 <ul>
   <li><code>schema</code> 与 <code>[cone]</code> 的四个字段必需；可选的 <code>license</code>、<code>repository</code>、<code>description</code>、<code>readme</code> 只用于发布和文档。未知字段是错误。</li>
-  <li>除 core 外，<strong>没有隐式依赖</strong>：manifest Cone 只自动依赖核心库 <code>scoop.core</code>，使用 <code>scoop.std</code> 及其他库都需要显式声明。依赖本身不导入任何名称，仍需 <code>import</code>。</li>
-  <li>省略来源时，<code>scoop.core</code>、<code>scoop.std</code>、<code>scoop.platform</code> 和 <code>scoop.test</code> 这四个系统库使用目标对应的预编译产物。其他依赖（包括 <code>scoop.json</code>）使用默认 registry。项目、工作区和用户均未配置时，使用<a href="https://registry.scoop-lang.org/index.html">官方 registry</a>。</li>
+  <li>只有核心库 <code>scoop.core</code> 是隐式依赖。项目直接使用的库写进 <code>[dependencies]</code>。用 <code>import</code> 引入短名称。</li>
+  <li>省略来源时，先查找 <code>--cone-path</code> 指定的产物和目标工具链中匹配的库，再从默认 registry 获取。目标包带有 <code>scoop.core</code> 与 <code>scoop.test</code>。<code>scoop.std</code> 和 <code>scoop.platform</code> 等库独立发布。未配置 registry 时使用<a href="https://registry.scoop-lang.org/index.html">官方 registry</a>。</li>
+  <li><code>[build-dependencies]</code> 中的<a href="annotations.html#generators">生成器</a>按宿主平台构建，和应用依赖分别锁定。上例的生成器为使用 <code>@GenerateWith("scoop.codec", …)</code> 的类型生成方法。</li>
   <li><code>scoop pm</code> 解析整个依赖闭包并写入 <code>Cone.lock</code>，构建只消费其中的精确选择；<code>scoop build</code>/<code>run</code> 在需要时自动准备。常用命令有 <code>scoop pm add/remove</code>、<code>resolve</code>、<code>fetch</code>、<code>update</code> 与 <code>deps --why</code>。</li>
 </ul>
 <h3 id="versions">版本要求</h3>
@@ -45,7 +49,7 @@ kind = "executable"          # 或 "library"
   <tr><td><code>"=1.4.2"</code></td><td>只有该版本</td></tr>
   <tr><td><code>"&gt;=1.4.0, &lt;1.8.0"</code></td><td>各比较项的交集</td></tr>
 </table></div>
-<p>版本号必须写全 <code>major.minor.patch</code>；没有 <code>latest</code>、通配符或“或”表达式。<code>artifact</code> 来源要求精确版本。来源与求解细节、workspace 与 registry 见<a href="../guides/registry.html">registry 指南</a>与<a href="https://github.com/scoop-lang/scoop/blob/main/docs/specs/SCOOP-PACKAGE-SPEC.md">包管理规范</a>。</p>
+<p>版本号必须写全 <code>major.minor.patch</code>；没有 <code>latest</code>、通配符或“或”表达式。<code>artifact</code> 来源要求精确版本。来源与求解细节、workspace 与 registry 见<a href="../guides/registry.html">registry 指南</a>与<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/specs/SCOOP-PACKAGE-SPEC.md">包管理规范</a>。</p>
 
 <h3 id="workspaces">workspace</h3>
 <p>多个 Cone 可以组成 workspace：根清单的 <code>[workspace]</code> 列出 <code>members</code> 与可选的 <code>default-members</code>，成员可以用 <code>{ workspace = true }</code> 继承 <code>group</code>、<code>version</code> 等字段以及 <code>[workspace.dependencies]</code> 中的依赖声明。命令行用 <code>--workspace</code> 或 <code>-p group:name</code> 选择成员。workspace 中的每个程序独立求解依赖，可以使用不同的版本。</p>
@@ -63,7 +67,7 @@ when = { os = "linux" }
 path = "src/os/darwin"
 when = { os = "darwin" }</code></pre>
 <ul>
-  <li><code>when</code> 支持 <code>os</code>（<code>darwin</code>、<code>ios</code>、<code>hmos</code>、<code>linux</code>、<code>windows</code>）、<code>arch</code>（<code>aarch64</code>、<code>x86_64</code>）与 <code>env</code>（<code>none</code>、<code>gnu</code>、<code>musl</code>、<code>ohos</code>、<code>simulator</code>、<code>msvc-ucrt</code>、<code>llvm-mingw-ucrt</code>、<code>llvm-mingw-msvcrt</code>）；多个键取“与”，同一键的数组取“或”。<code>darwin</code> 只选择 macOS，<code>ios</code> 选择 iOS 设备与模拟器，再用 <code>env = "simulator"</code> 区分模拟器。条件按构建目标而不是宿主求值。各目标对应的取值见<a href="#targets">构建目标</a>。</li>
+  <li><code>when</code> 按构建目标的 <code>os</code>、<code>arch</code> 和 <code>env</code> 选择源码。多个键要同时满足，同一个键的数组只需匹配一项。例如 <code>os = "ios"</code> 同时选择真机和模拟器，增加 <code>env = "simulator"</code> 可以只选模拟器。Node.js 和浏览器使用同一组 Wasm GC 条件。各目标的取值见<a href="#targets">构建目标</a>。</li>
   <li>选中的路径不能重叠或重复；最终源码为空是构建错误。文件按完整相对路径排序，编译结果不依赖文件枚举顺序。</li>
   <li>Scoop 没有文件内的条件编译或 <code>expect</code>/<code>actual</code>：平台差异通过按目标选择源码目录来表达。</li>
   <li>C/C++ 源码与系统库在 <code>[native]</code> 中配置，见<a href="ffi.html#native-sources">原生互操作</a>。</li>
@@ -94,7 +98,9 @@ rc = "resources/app.rc"      # 可选：相对 Cone 根的资源脚本（图标�
 </ul>
 
 <h2 id="imports">import</h2>
-<pre><code class="language-scoop">import scoop.collections.*                      // 导入 package 中的全部名称
+<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.1.2
+
+import scoop.collections.*                      // 导入 package 中的全部名称
 import scoop.time.Duration                      // 导入单个名称
 import scoop.collections.HashMap as Map         // 导入并改名
 import Color.*                                  // 导入 enum 的全部变体
@@ -111,7 +117,8 @@ fun main() {
   <li>import 可以指向当前 Cone 中可访问的声明、直接依赖的 <code>public</code> 声明及其 re-export，以及核心库。<strong>间接依赖</strong>的 package 不能直接导入，需要在自己的清单中声明为直接依赖。</li>
   <li>选中一个类型后可以继续导入它的嵌套声明、object 与 companion 成员，以及 enum 变体（<code>import E.*</code>）。</li>
   <li>通配 import 不能带 <code>as</code>。同一名称经不同路径导入到同一个声明时视为同一个；来自不同 Cone 的同名不可重载声明在同一层相遇是歧义错误。</li>
-  <li>表达式中不能直接写包名：<code>scoop.compiler.env("X")</code> 不是合法的调用，应先 <code>import scoop.compiler.env</code> 再调用 <code>env("X")</code>；函数引用同样写作导入后的 <code>::env</code>。</li>
+  <li>表达式可以用完整的包名访问顶层函数和值，例如 <code>scoop.compiler.env("SCOOP_BUILD_TAG")</code>。首段已有同名绑定时，后面的名称沿该绑定查找。首段未绑定时，编译器选择最长的可见包名前缀。遇到遮蔽可以用 <code>import … as …</code>。</li>
+  <li>跨包取函数引用，先导入函数再写 <code>::name</code> 或 <code>::alias</code>。<a href="annotations.html#compile-time-inputs">编译期输入函数</a>没有可在运行期调用的入口，不能取引用。</li>
   <li>核心库的 prelude 默认可见：<code>println</code>、<code>Option</code> 及 <code>Some</code>/<code>None</code>、<code>ArrayList</code>、<code>StringBuilder</code>、<code>Closeable</code> 等，见<a href="core.html">核心库</a>。</li>
 </ul>
 
@@ -184,12 +191,12 @@ Hello, Lin!</code></pre>
 <h2 id="single-file">单文件模式</h2>
 <p><code>scoop run file.scoop</code> 与 <code>scoop build file.scoop</code> 把指定的文件当作一个只含该文件的可执行 Cone：</p>
 <ul>
-  <li>默认依赖 <code>scoop:scoop.core:0.1.0</code> 与 <code>scoop:scoop.std:0.1.0</code>；</li>
-  <li>额外依赖写在文件头部的 <code>//! dep: group:name:version</code> 行注释中（在第一个语言记号之前，可以有多行），只能使用精确坐标，从 sysroot 或显式的 artifact 路径查找；</li>
+  <li>只隐式依赖 <code>scoop.core</code>。仅使用核心库的程序可以离线编译。</li>
+  <li>在第一个语言记号之前，用 <code>//! dep: group:name:version</code> 声明其他直接依赖，每行一个精确版本。先查 <code>--cone-path</code> 和目标工具链，再查用户配置的默认 registry 或官方 registry。</li>
   <li>不读取旁边的 <code>Cone.toml</code>、其他源文件或 C 源码，<code>package</code> 声明被忽略；</li>
   <li>首行可以是 <code>#!</code> 解释器行，见<a href="lexical.html#shebang">词法结构</a>。</li>
 </ul>
-<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.1.0
+<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.1.6
 
 import scoop.platform.env.currentDirectory
 
@@ -197,31 +204,29 @@ fun main() {
     println(currentDirectory().display())
 }</code></pre>
 
-<p>单文件模式只查找已编译的库。需要从 registry 获取依赖时，请使用<a href="../docs/install.html#manifest">带 Cone.toml 的项目</a>。</p>
+<p>单文件依赖的锁记录默认保存在包缓存中，按文件路径区分，也可以用 <code>--lockfile</code> 指定。需要多个源文件、版本范围或项目级生成器时，使用<a href="../docs/install.html#manifest">带 Cone.toml 的项目</a>。</p>
 
 <h2 id="targets">构建目标</h2>
-<p>Scoop 的目标名同时确定架构、操作系统、原生工具链环境与 C 运行时。不同目标的 <code>.slib</code>、运行时和缓存互不相容；用 <code>--target</code> 选择目标，省略时使用宿主的默认目标。</p>
-<div class="table-wrap"><table>
+<p>用 <code>--target</code> 选择目标，省略时使用宿主的默认目标。每个目标分别保存 <code>.slib</code>、运行时资源和构建缓存。<a href="{{manifest}}">Scoop {{release}} 发行清单</a>包含 {{target-count}} 个目标包。用 <code>scoopup target list</code> 查看当前工具链可安装的目标。</p>
+<div class="table-wrap"><table class="platforms">
   <tr><th>目标</th><th><code>os</code> / <code>arch</code> / <code>env</code></th><th>说明</th></tr>
-  <tr><td><code>aarch64-apple-darwin</code></td><td><code>darwin</code> / <code>aarch64</code> / <code>none</code></td><td>macOS，Apple Clang 与系统 SDK</td></tr>
-  <tr><td><code>x86_64-apple-darwin</code></td><td><code>darwin</code> / <code>x86_64</code> / <code>none</code></td><td>Intel macOS，可在 Apple Silicon 宿主上交叉编译</td></tr>
-  <tr><td><code>aarch64-apple-ios</code></td><td><code>ios</code> / <code>aarch64</code> / <code>none</code></td><td>iOS 真机，使用 Xcode 的 iPhoneOS SDK</td></tr>
-  <tr><td><code>aarch64-apple-ios-sim</code></td><td><code>ios</code> / <code>aarch64</code> / <code>simulator</code></td><td>iOS 模拟器，使用 iPhoneSimulator SDK</td></tr>
-  <tr><td><code>aarch64-unknown-linux-ohos</code></td><td><code>hmos</code> / <code>aarch64</code> / <code>ohos</code></td><td>鸿蒙 ARM64，目标包提供原生 SDK</td></tr>
-  <tr><td><code>aarch64-unknown-linux-gnu</code></td><td><code>linux</code> / <code>aarch64</code> / <code>gnu</code></td><td>ARM64 Linux，glibc，默认动态链接</td></tr>
-  <tr><td><code>aarch64-unknown-linux-musl</code></td><td><code>linux</code> / <code>aarch64</code> / <code>musl</code></td><td>ARM64 Linux，musl，默认静态链接</td></tr>
-  <tr><td><code>x86_64-unknown-linux-gnu</code></td><td><code>linux</code> / <code>x86_64</code> / <code>gnu</code></td><td>Linux glibc，默认动态链接</td></tr>
-  <tr><td><code>x86_64-unknown-linux-musl</code></td><td><code>linux</code> / <code>x86_64</code> / <code>musl</code></td><td>Linux musl，默认静态链接</td></tr>
-  <tr><td><code>x86_64-pc-windows-msvc-ucrt</code></td><td><code>windows</code> / <code>x86_64</code> / <code>msvc-ucrt</code></td><td>Windows 默认目标：Microsoft SDK/MSVC 工具集（cl 或 clang-cl）、UCRT、MSVC STL</td></tr>
-  <tr><td><code>x86_64-w64-windows-llvm-mingw-ucrt</code></td><td><code>windows</code> / <code>x86_64</code> / <code>llvm-mingw-ucrt</code></td><td>LLVM-MinGW、UCRT、libc++</td></tr>
-  <tr><td><code>x86_64-w64-windows-llvm-mingw-msvcrt</code></td><td><code>windows</code> / <code>x86_64</code> / <code>llvm-mingw-msvcrt</code></td><td>LLVM-MinGW、旧版 <code>msvcrt.dll</code>、libc++</td></tr>
+{{target-rows}}
 </table></div>
 <ul>
-  <li>用 <code>scoopup target list</code> 查看可安装目标，用 <code>scoopup target add &lt;目标名&gt;</code> 安装目标包。<code>scoopup component add ios</code> 可以一起安装真机和模拟器目标。构建 iOS 应用需 macOS 和 Xcode，构建鸿蒙 HAP 还需鸿蒙应用开发工具。</li>
+  <li><a href="../docs/install.html#wasm">用 Wasm GC 目标编译并运行第一个 WebAssembly 程序</a>。浏览器和 Node.js 使用同一个目标包。</li>
+  <li>用 <code>scoopup target add &lt;目标名&gt;</code> 安装目标包。<code>scoopup component add ios</code> 可以一起安装真机和模拟器目标。构建 iOS 应用需要 macOS 和 Xcode，构建鸿蒙 HAP 还需要鸿蒙应用开发工具。<a href="../docs/install.html#apps">安装移动应用工程工具</a></li>
   <li>Windows 目标必须写完整名称，没有 <code>windows-ucrt</code> 这类简称，也不会根据本机恰好安装的编译器改选目标。三个 Windows 目标生成 Win64 ABI 的 PE32+ 程序，要求 Windows 10 x64 及以上；它们之间的产物不能混用，即使 CRT 相同。</li>
   <li>Windows 目标的可执行文件默认名追加 <code>.exe</code>（包括测试程序），显式 <code>-o</code> 的路径保持原样。</li>
   <li>Windows 目标动态依赖所选 CRT，<code>--link-mode static</code> 不适用。使用 C++ 的 MSVC 程序部署时需要附带实际依赖的 VCRuntime/MSVC STL DLL。</li>
 </ul>
+
+<h3 id="cross-targets">从源码准备 ARMv7 Linux 和 WASI</h3>
+<p>编译器还支持以下两个 32 位目标。如果 <code>scoopup target list</code> 没有列出它们，先按<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/scripts/README.md#显式根帧交叉目标">交叉编译说明</a>准备工具与系统库。两者都使用 Scoop 的 Immix 收集器。</p>
+<div class="table-wrap"><table class="platforms">
+  <tr><th>目标</th><th><code>os</code> / <code>arch</code> / <code>env</code></th><th>运行环境</th></tr>
+  <tr><td><code>armv7-unknown-linux-gnueabihf</code></td><td><code>linux</code> / <code>armv7</code> / <code>gnu</code></td><td>ARMv7 Linux glibc，硬浮点 ABI，可通过 QEMU 运行</td></tr>
+  <tr><td><code>wasm32-wasip1</code></td><td><code>wasi</code> / <code>wasm32</code> / <code>p1</code></td><td>WASI Preview 1 命令模块，<code>scoop run</code> 调用 Wasmtime</td></tr>
+</table></div>
 
 <h2 id="initialization-order">初始化顺序</h2>
 <ul>

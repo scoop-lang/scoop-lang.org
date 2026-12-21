@@ -1,3 +1,5 @@
+//! dep: scoop:scoop.std:0.1.2
+
 import scoop.text.*
 
 interface Animal {
@@ -24,7 +26,8 @@ class Counter {
     companion object {
         fun startingAt(n: Int): Counter {
             val c = Counter()
-            for (i in 0 until n) c.increment()
+            for (i in 0 until n)
+                c.increment()
             return c
         }
     }
@@ -38,7 +41,8 @@ fun String.shout(): String = this.uppercaseAscii() + "!"
 
 fun main() {
     val animals: Array<Animal> = [Dog("Rex") as Animal, Pet("Tom") as Animal]
-    for (a in animals) println(a.greet())
+    for (a in animals)
+        println(a.greet())
 
     val c = Counter.startingAt(2)
     c.increment()

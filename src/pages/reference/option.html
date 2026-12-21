@@ -81,7 +81,9 @@ fun main() {
   <li><code>!!</code> 在确信有值时强制取出；</li>
   <li>标准库 <code>scoop.std</code> 中的扩展函数 <code>map</code>、<code>flatMap</code>、<code>filter</code>、<code>fold</code>、<code>getOrElse</code>、<code>orElse</code> 等（需要 <code>import scoop.*</code>）。</li>
 </ul>
-<pre><code class="language-scoop">import scoop.*
+<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.1.2
+
+import scoop.*
 
 struct User(val name: String, val email: String?)
 

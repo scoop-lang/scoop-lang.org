@@ -55,7 +55,7 @@ val prod = base.{ host: "example.com", port: 443 }</code></pre>
   <li>闭包只能捕获 <code>val</code>、参数和 <code>this</code>，<strong>读写</strong>外层局部 <code>var</code> 都会报错；需要共享可变状态时显式捕获一个引用对象并修改它的属性；</li>
   <li>捕获在创建时按值发生：值类型被完整复制进闭包环境；</li>
   <li>lambda 中不能写裸 <code>return</code> 跳出外层函数；</li>
-  <li><code>inline</code>、<code>noinline</code>、<code>crossinline</code>、<code>reified</code>、<code>tailrec</code> 为了兼容而被接受，但解析后<strong>完全忽略</strong>，不改变任何语义。</li>
+  <li><a href="../reference/functions.html#compat-modifiers"><code>inline</code></a> 向优化器建议内联，闭包的捕获和返回规则保持不变。<code>noinline</code>、<code>crossinline</code>、<code>reified</code> 与 <code>tailrec</code> 只用于兼容 Kotlin 语法。</li>
 </ul>
 
 <h2 id="generics">泛型</h2>
@@ -101,5 +101,5 @@ val prod = base.{ host: "example.com", port: 443 }</code></pre>
   <li>直接的 C FFI：<code>@Extern</code>、<code>@CLayout</code>、<code>Ptr</code>、<code>FunPtr</code>、<code>@Unsafe</code>、<code>@NoGC</code>；</li>
   <li>确定性资源释放：同步关闭用 <code>Closeable</code> + <code>use</code>，异步关闭用 <code>AsyncCloseable</code> + <code>useAsync</code>；一般资源保留 <code>Disposable.dispose()</code>。GC-free 的 <code>release</code> 块只提供尽力而为的回收清理；</li>
   <li>task-local 的上下文参数 <code>context(name: T)</code>，在协程与任务之间按规则传播；</li>
-  <li>编译到原生可执行文件，无需虚拟机。</li>
+  <li>通过 LLVM 生成原生可执行文件，也可以用 <a href="install.html#wasm">Wasm GC 目标</a>生成由浏览器或 Node.js 加载的模块。</li>
 </ul>
