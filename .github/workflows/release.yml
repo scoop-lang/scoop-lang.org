@@ -79,6 +79,7 @@ jobs:
     needs: check
     if: needs.check.outputs.build == 'true' && github.event_name != 'pull_request'
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: xcode-27
@@ -107,6 +108,16 @@ jobs:
           path: |
             tmp/registry/${{ matrix.native }}
             tmp/registry/${{ matrix.cross }}
+      # scoop doc also compiles the native sources of dependencies.
+      - name: Install Linux graphics, desktop, printing and video headers
+        if: runner.os == 'Linux' && steps.docs.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config zlib1g-dev libcups2-dev libegl-dev libgles-dev \
+            libgtk-4-dev libadwaita-1-dev libdbusmenu-glib-dev libfontconfig-dev \
+            libfreetype-dev libharfbuzz-dev libx11-dev libxtst-dev libxkbcommon-dev \
+            libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
       - name: Generate registry API documentation
         if: steps.docs.outputs.cache-hit != 'true'
         env:
