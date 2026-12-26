@@ -38,6 +38,13 @@ from urllib.error import HTTPError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
+if __package__:
+    from .api_catalog import publish_registry
+    from .registry_docs import DEFAULT_TARGET
+else:
+    from api_catalog import publish_registry
+    from registry_docs import DEFAULT_TARGET
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 PAGES = SRC / "pages"
@@ -56,11 +63,11 @@ NAV = [
     ("tour", "docs/tour.html", "语言导览"),
     ("reference", "reference/index.html", "参考文档"),
     ("libraries", "reference/stdlib.html", "常用库"),
-    ("api", "api/index.html", "API 文档"),
+    ("api", "api/index.html", "库 API 文档"),
 ]
 
 LATEST_URL = "https://release.scoop-lang.org/latest.toml"
-API_TARGET = "aarch64-apple-darwin"
+API_TARGET = DEFAULT_TARGET
 
 # Book chapters corresponding to the former /guides/ui*.html URLs.
 BOOK_CHAPTERS = {
@@ -407,7 +414,13 @@ def main() -> int:
         help="use local scoop doc output instead of downloading the release's target package",
     )
     api.add_argument("--no-api", action="store_true", help="skip the API docs")
+    parser.add_argument(
+        "--registry-docs", type=Path,
+        help="merge the registry snapshot and target sites from tools/registry_docs.py",
+    )
     args = parser.parse_args()
+    if args.no_api and args.registry_docs:
+        parser.error("--registry-docs requires API docs")
 
     release, manifest_url = latest_release()
     if args.print_release:
@@ -435,8 +448,10 @@ def main() -> int:
     out_dir.mkdir(parents=True)
 
     layout = (SRC / "layout.html").read_text(encoding="utf-8")
+    api_pages = PAGES / "api"
     for page in sorted(PAGES.rglob("*.html")):
-        build_page(page, layout, out_dir, release_fields)
+        if page.parent != api_pages:
+            build_page(page, layout, out_dir, release_fields)
     shutil.copytree(ASSETS, out_dir / "assets")
     shutil.copy2(ROOT / "install.sh", out_dir / "install.sh")
     shutil.copy2(ROOT / "install.ps1", out_dir / "install.ps1")
@@ -474,9 +489,15 @@ def main() -> int:
         )
 
     if args.api_docs:
-        shutil.copytree(args.api_docs, out_dir / "api")
+        shutil.copytree(
+            args.api_docs, out_dir / "api", ignore=shutil.ignore_patterns(".scoop-doc.json")
+        )
     elif not args.no_api:
         download_api_docs(manifest, manifest_url, out_dir / "api")
+    if args.registry_docs:
+        catalog = publish_registry(args.registry_docs, out_dir / "api", release)
+        for page in api_pages.glob("*.html"):
+            build_page(page, layout, out_dir, release_fields | catalog)
 
     (out_dir / "release.txt").write_text(release + "\n", encoding="utf-8")
     print(f"built site into {out_dir}")

@@ -8,7 +8,9 @@ on:
     types: [published]
   workflow_dispatch:
   schedule:
-    - cron: '17 */4 * * *'
+    # Refresh the registry daily even if the toolchain hasn't changed.
+    - cron: '17 0 * * *'
+    - cron: '17 4,8,12,16,20 * * *'
 
 permissions:
   contents: read
@@ -24,6 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       build: ${{ steps.release.outputs.current != 'true' }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Check out website
         uses: actions/checkout@v7
@@ -33,11 +36,16 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Check for a new toolchain
+      - name: Select the toolchain and check for updates between daily builds
         id: release
-        if: github.event_name == 'schedule'
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           latest="$(python3 tools/build.py --print-release)"
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ "$SCHEDULE" = '17 0 * * *' ]; then
+            exit 0
+          fi
           current="$(curl -fsSL --retry 2 --max-time 20 https://scoop-lang.org/release.txt)"
           if [ "$latest" = "$current" ]; then
             echo "current=true" >> "$GITHUB_OUTPUT"
@@ -49,9 +57,81 @@ jobs:
           sh -n install.sh
           python3 -m unittest discover -s tools/tests
 
-  build:
+      - name: Select registry libraries once for all targets
+        if: steps.release.outputs.current != 'true' && github.event_name != 'pull_request'
+        env:
+          SCOOP_NO_MODIFY_PATH: '1'
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          sh install.sh "$VERSION" --skip-docs --no-modify-shell
+          export PATH="$HOME/.scoop/bin:$PATH"
+          python3 tools/registry_docs.py tmp/registry --snapshot
+
+      - uses: actions/upload-artifact@v7
+        if: steps.release.outputs.current != 'true' && github.event_name != 'pull_request'
+        with:
+          name: registry-catalog
+          path: tmp/registry/catalog.json
+          retention-days: 1
+          if-no-files-found: error
+
+  registry:
     needs: check
-    if: needs.check.outputs.build == 'true'
+    if: needs.check.outputs.build == 'true' && github.event_name != 'pull_request'
+    strategy:
+      matrix:
+        include:
+          - runner: xcode-27
+            native: aarch64-apple-darwin
+            cross: aarch64-apple-ios
+          - runner: ubuntu-24.04
+            native: x86_64-unknown-linux-gnu
+            cross: x86_64-w64-windows-llvm-mingw-ucrt
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: registry-catalog
+          path: tmp/registry
+      - name: Reuse documentation for an unchanged release and registry
+        uses: actions/cache@v6
+        id: docs
+        with:
+          key: registry-${{ matrix.runner }}-${{ hashFiles('tools/registry_docs.py', 'tmp/registry/catalog.json') }}
+          path: |
+            tmp/registry/${{ matrix.native }}
+            tmp/registry/${{ matrix.cross }}
+      - name: Generate registry API documentation
+        if: steps.docs.outputs.cache-hit != 'true'
+        env:
+          SCOOP_NO_MODIFY_PATH: '1'
+          VERSION: ${{ needs.check.outputs.version }}
+          NATIVE: ${{ matrix.native }}
+          CROSS: ${{ matrix.cross }}
+        run: |
+          sh install.sh "$VERSION" --skip-docs --no-modify-shell --target "$NATIVE" --target "$CROSS"
+          export PATH="$HOME/.scoop/bin:$PATH"
+          python3 tools/registry_docs.py tmp/registry --target "$NATIVE" --target "$CROSS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry-${{ matrix.runner }}
+          path: |
+            tmp/registry/${{ matrix.native }}
+            tmp/registry/${{ matrix.cross }}
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    needs: [check, registry]
+    if: >-
+      !cancelled() && needs.check.result == 'success' && needs.check.outputs.build == 'true' &&
+      (needs.registry.result == 'success' || github.event_name == 'pull_request')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -76,8 +156,20 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - uses: actions/download-artifact@v8
+        if: github.event_name != 'pull_request'
+        with:
+          pattern: registry-*
+          merge-multiple: true
+          path: tmp/registry
+
       - name: Build website, guides and matching API documentation
-        run: python3 tools/build.py
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 tools/build.py
+          else
+            python3 tools/build.py --registry-docs tmp/registry
+          fi
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
