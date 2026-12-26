@@ -170,7 +170,7 @@ python3 tools/check_reference.py types ffi    # 指定页面
 
 清单过期、缺少受支持的目标、编译失败或库版本不匹配都会阻止本次部署。拉取请求运行测试和普通预览构建，跳过全量编译和部署。
 
-本地预览完整目录时可以下载同一次发布的 `registry-*` 产物，合并解压到 `tmp/registry/`，再运行下面最后一条命令。若要重新生成，两个环境都需要安装 `python3 tools/build.py --print-release` 对应的工具链及各自的两个目标，macOS 还需要 Xcode。
+本地预览完整目录时可以下载同一次发布的 `registry-*` 产物，合并解压到 `tmp/registry/`，再运行下面最后一条命令。若要重新生成，两个环境都需要安装 `python3 tools/build.py --print-release` 对应的工具链及各自的两个目标。`scoop doc` 会编译依赖中的原生代码，macOS 需要 Xcode，Ubuntu 需要安装[发布工作流](.github/workflows/release.yml)中列出的 EGL、GTK、CUPS 和 FFmpeg 等开发包。
 
 ```sh
 # 在一台机器上生成清单，将 tmp/registry/catalog.json 复制到另一台机器的相同位置
