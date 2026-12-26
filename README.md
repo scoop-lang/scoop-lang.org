@@ -11,6 +11,7 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
   `layout: docs` 会加上自动生成的侧边目录；`layout: reference` 另加参考文档的章节导航与上一章/下一章链接，
   章节顺序由 `tools/build.py` 中的 `REFERENCE` 定义。`redirect: 目标` 把页面变为跳转页，用于保留旧地址。
 - `src/pages/reference/` — 参考首页按写法和问题链接到规则小节。各章用 `layout: reference`。常用库页保留 `reference/stdlib.html` 网址，独立使用 `layout: docs`，不参与参考章节翻页。构建时 `{{reference-sections}}` 从参考各章的二、三级标题生成小节链接，用于首页筛选。
+- `src/pages/api/` — 库 API 文档目录和跨库搜索页。目录直接展示库名、版本、目标平台和说明，仅搜索页加载符号索引。
 - `guides/` — 从 Scoop 仓库迁入的用户指南与文档大纲，使用带 YAML front matter 的 Jekyll Markdown。
   `guides/_layouts/guide.html` 提供页面布局与指南导航，`guides/examples/` 保存指南示例。UI 教程现由 [Scoop 图书](https://book.scoop-lang.org/ui/) 维护。旧稿、截图与示例保留在仓库内，由 `_config.yml` 排除，完整构建时用 `tools/build.py` 中的 `BOOK_CHAPTERS` 为旧地址生成跳转。
 - `_config.yml`、`Gemfile`、`Gemfile.lock` — Jekyll 配置与固定的 Ruby 依赖；指南输出到 `dist/guides/`。
@@ -18,6 +19,7 @@ Scoop 编程语言的官方网站源码。纯静态站点，不依赖任何前�
   在页面中用 `{{example NAME}}` 嵌入代码和输出，`{{example NAME nooutput}}` 只嵌入代码，`{{output NAME}}` 可在其他位置单独展示 `examples/NAME.out`。`examples/` 中找不到时再查找 `guides/examples/`。单文件示例放在 `examples/NAME.scoop`。项目示例放在 `examples/NAME/`，同时提供 `Cone.toml` 和 `src/main.scoop`，输出仍放在 `examples/NAME.out`。
 - `assets/` — 样式、Scoop 语法高亮与页面脚本、logo。
 - `tools/build.py` — 生成官网页面并调用 Jekyll，统一输出到 `dist/`。构建时从工具链索引读取发行版，并从同版目标包提取 API 文档。
+- `tools/registry_docs.py` — 获取官方 registry 的库清单，按目标调用 `scoop doc`。`tools/api_catalog.py` 将各目标和工具链自带的文档合并到 `dist/api/`。
 - `install.sh` — macOS Apple Silicon／Linux x86-64 和 ARM64 安装脚本，构建时原样复制到 `dist/install.sh`。
 - `install.ps1` — Windows x64 PowerShell 安装脚本，构建时原样复制到 `dist/install.ps1`。
 - `tools/publish_release_index.sh` — 发布打包生成的 manifest 与显式 latest 指针。
@@ -43,7 +45,7 @@ bundle config set --local path vendor/bundle
 bundle install
 ```
 
-构建完整站点并预览：
+日常预览默认只下载工具链自带的 API 文档，无需安装 Scoop。要预览全部库，见[发布用的 API 文档](#发布用的-api-文档)。
 
 ```sh
 python3 tools/build.py
@@ -154,7 +156,7 @@ python3 tools/check_reference.py types ffi    # 指定页面
 本站通过 [Release website](.github/workflows/release.yml) 工作流发布到 GitHub Pages，正式地址为 <https://scoop-lang.org>。以下事件会发布网站：
 
 - 推送到 `main`。
-- 每 4 小时对比工具链索引和线上 `/release.txt`。只有版本变化才会触发定时构建和部署。
+- 每天北京时间 08:17 刷新 registry 清单并构建网站。其余时段每 4 小时对比工具链索引和线上 `/release.txt`，版本变化时提前更新。
 - 发布正式 GitHub Release，构建该 Release 的 tag；预发布版本不会上线。
 - 在 Actions → Release website → Run workflow 中选择分支并手动运行。
 
@@ -162,7 +164,31 @@ python3 tools/check_reference.py types ffi    # 指定页面
 
 ### 发布用的 API 文档
 
-CI 与本地都使用 `python3 tools/build.py`，无需预装 Scoop。构建脚本按清单中 `targets` 和 `archives` 的关联定位目标包，优先使用 `aarch64-apple-darwin`，没有该目标时使用清单中首个宿主的默认目标。核对文件大小与 SHA-256 后，只复制其中 `docs/<target-triple>/` 下的公开文档到 `dist/api/`。目前包含 `scoop.core` 和 `scoop.test`。其余库可在项目中用 `scoop doc . --output-dir target/docs` 生成文档。
+发布时先运行一次 `scoop pm search --refresh --json`，为[官方 registry](https://registry.scoop-lang.org/index.html) 中每个未撤回的库选取一个版本。沿用包管理器的选择规则，优先使用稳定版，只有预览版时使用最新预览版。可执行包不列入目录。每个库从 Linux、macOS、Windows、iOS 中依次选择一个受支持的目标，目录标明生成文档所用的平台。
+
+两个构建环境共用同一份 `catalog.json`，按目标建立临时项目，用精确版本声明依赖，再运行 `scoop doc --locked`。部分 README 链接指向目录或包外文件，生成前会在临时包缓存中将它们改为源码仓库链接。工具链版本、清单和生成脚本都未变化时复用缓存的文档。
+
+清单过期、缺少受支持的目标、编译失败或库版本不匹配都会阻止本次部署。拉取请求运行测试和普通预览构建，跳过全量编译和部署。
+
+本地预览完整目录时可以下载同一次发布的 `registry-*` 产物，合并解压到 `tmp/registry/`，再运行下面最后一条命令。若要重新生成，两个环境都需要安装 `python3 tools/build.py --print-release` 对应的工具链及各自的两个目标，macOS 还需要 Xcode。
+
+```sh
+# 在一台机器上生成清单，将 tmp/registry/catalog.json 复制到另一台机器的相同位置
+python3 tools/registry_docs.py tmp/registry --snapshot
+
+# Linux x86-64
+python3 tools/registry_docs.py tmp/registry \
+  --target x86_64-unknown-linux-gnu --target x86_64-w64-windows-llvm-mingw-ucrt
+
+# macOS Apple Silicon
+python3 tools/registry_docs.py tmp/registry \
+  --target aarch64-apple-darwin --target aarch64-apple-ios
+
+# 将四个目标目录和 catalog.json 放在同一个 tmp/registry/ 下
+python3 tools/build.py --registry-docs tmp/registry
+```
+
+构建脚本按发行清单中 `targets` 和 `archives` 的关联定位目标包，优先使用 `x86_64-unknown-linux-gnu`，没有该目标时使用清单中首个宿主的默认目标。核对文件大小与 SHA-256 后，从 `docs/<target-triple>/` 提取 `scoop.core` 和 `scoop.test` 的公开文档。合并时保留各目标内的依赖链接，目录和搜索只收录每个库选定的平台。
 
 本机已安装的文档位于 `~/.scoop/toolchains/<version>-<host>/docs/<target-triple>`。用 `scoopup show` 查看所选工具链根目录。预览时可以用 `--api-docs` 指定该目录下的一份目标文档。无需在网站仓库中维护 API 压缩包。
 

@@ -242,14 +242,14 @@
   openLinkedExample();
   window.addEventListener("hashchange", openLinkedExample);
 
-  // The reference index is fully readable without JavaScript.
+  // The reference and library indexes are fully readable without JavaScript.
   const filter = document.querySelector(".rule-filter");
-  if (filter) {
+  if (filter && document.querySelector(".rule-group")) {
     const input = filter.querySelector("input");
-    const clear = filter.querySelector("button");
+    const clear = filter.querySelector('button[type="button"]');
     const status = filter.querySelector('[role="status"]');
     const matches = document.querySelector(".section-matches");
-    const sections = Array.from(matches.querySelectorAll("a"), link => ({
+    const sections = Array.from(document.querySelectorAll(".section-matches a"), link => ({
       link,
       text: (link.textContent + " " + link.hash.slice(1)).toLowerCase(),
     }));
@@ -269,7 +269,7 @@
         for (const { row, text } of rows) {
           row.hidden = !includes(text);
           if (terms.length && !row.hidden) {
-            row.querySelectorAll("a").forEach(link => linked.add(link.href));
+            if (matches) row.querySelectorAll("a").forEach(link => linked.add(link.href));
             count++;
           }
         }
@@ -280,11 +280,12 @@
         link.hidden = !terms.length || !includes(text) || linked.has(link.href);
         if (!link.hidden) extra++;
       }
-      matches.hidden = !extra;
-      clear.hidden = !terms.length;
+      if (matches) matches.hidden = !extra;
+      if (clear) clear.hidden = !terms.length;
       const total = count + extra;
       if (!terms.length) status.textContent = "";
       else if (total) status.textContent = "找到 " + total + " 个结果";
+      else if (!matches) status.textContent = "没有匹配的库。按回车搜索类型与函数，或换一个关键词。";
       else status.textContent = "没有匹配的条目，试试更短的关键词。";
     }
     function reset() {
@@ -292,7 +293,7 @@
       update();
     }
     input.addEventListener("input", update);
-    clear.addEventListener("click", () => { reset(); input.focus(); });
+    if (clear) clear.addEventListener("click", () => { reset(); input.focus(); });
     document.querySelector(".docs aside").addEventListener("click", reset);
     filter.hidden = false;
     update();

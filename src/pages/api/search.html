@@ -1,0 +1,23 @@
+<!-- title: 搜索 API; nav: api; description: 在 Scoop 库中按名称、别名、包名和说明搜索类型、函数和其他公开声明。 -->
+<div class="docs">
+  <aside>
+    <h4>库 API 文档</h4>
+    <ul>{{api-sections}}</ul>
+  </aside>
+  <article>
+    <a class="rule-index" href="index.html">← 全部 {{api-count}} 个库</a>
+    <h1>搜索 API</h1>
+    <p class="intro">按名称、别名或说明查找公开声明。加上库名可以缩小范围，例如 <code>scoop.json parse</code>。</p>
+    <form class="rule-filter library-filter" role="search" action="search.html">
+      <label for="search-input">关键词</label>
+      <input type="search" name="q" id="search-input" placeholder="例如 ArrayList" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">搜索 API</button>
+      <span role="status" id="search-status">正在加载搜索索引…</span>
+    </form>
+    <noscript>搜索需要 JavaScript。也可以从<a href="index.html">库目录</a>逐个浏览。</noscript>
+    <ol id="search-results"></ol>
+    <button type="button" id="more-results" class="btn btn-ghost" hidden>显示更多</button>
+  </article>
+</div>
+<script src="assets/index.js" defer></script>
+<script src="../assets/api-search.js" defer></script>

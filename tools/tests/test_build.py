@@ -138,6 +138,13 @@ sha256 = "{hashlib.sha256(archive.read_bytes()).hexdigest()}"
             self.run_build()
         self.assertEqual((self.site / "api/index.html").read_text(), "2.0.0")
 
+    def test_registry_and_toolchain_must_have_the_same_release(self):
+        self.publish("2.0.0")
+        (self.root / "catalog.json").write_text('{"release": "1.0.0", "libraries": {}}')
+        with self.assertRaisesRegex(ValueError, "mismatched registry catalog"):
+            self.run_build("--registry-docs", str(self.root))
+        self.assertFalse((self.site / "release.txt").exists())
+
     def test_missing_invalid_or_mismatched_release_stops_before_render(self):
         with self.assertRaises(OSError):
             self.run_build("--no-api")

@@ -296,7 +296,7 @@ pre code { background: none; border: 0; padding: 0; font-size: inherit; color: i
   padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; min-width: 0;
 }
 .rule-filter input:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
-.rule-filter input::-webkit-search-cancel-button { display: none; }
+.rule-filter:not(.library-filter) input::-webkit-search-cancel-button { display: none; }
 .rule-filter input:has(+ button[hidden]) { grid-column: span 2; }
 .rule-filter button { border: 0; background: none; font: inherit; color: var(--accent-2); cursor: pointer; }
 .rule-filter [role="status"] { grid-column: 1 / -1; color: var(--fg-soft); }
@@ -313,6 +313,29 @@ pre code { background: none; border: 0; padding: 0; font-size: inherit; color: i
 .rules dt a { color: var(--fg); }
 .rules dt a:hover { color: var(--accent-2); }
 .rules dd, .decisions dd { margin: 0; color: var(--fg-soft); }
+.library-filter button {
+  padding: 12px 16px; border-radius: 10px; background: var(--accent-2);
+  color: var(--bg-card); font-weight: 600;
+}
+.library-filter button:hover { text-decoration: underline; }
+.docs article .library-note { margin: -12px 0 24px; font-size: 14px; color: var(--fg-soft); }
+.docs article .library-filter ~ .rule-group h2 { margin-top: 34px; padding-top: 20px; }
+.docs article .library-note + .rule-group h2 { margin-top: 0; }
+#search-results { list-style: none; padding: 0; }
+#search-results li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+#search-results a { font: 600 17px var(--mono); }
+#search-results small { display: block; color: var(--fg-soft); }
+#search-results p { margin: 6px 0 0; }
+#more-results[hidden] { display: none; }
+.library-filter ~ .rule-group .rules dt a { color: var(--accent-2); }
+.library-filter ~ .rule-group small {
+  display: block; font-size: 13px; font-weight: 400; color: var(--fg-soft);
+}
+@media (min-width: 681px) {
+  .library-filter ~ .rule-group .rules > div:not([hidden]) {
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: center;
+  }
+}
 .decisions dt, .decisions dd { border-bottom: 1px solid var(--line); padding: 14px 0; }
 .recipe { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); margin: 18px 0; }
 .recipe > summary { padding: 14px 18px; font-weight: 600; color: var(--accent-2); cursor: pointer; }

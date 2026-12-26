@@ -25,4 +25,4 @@ order: 0
 
 ## 查阅资料
 
-[语言参考](../reference/index.html)说明每条语法规则的含义。[系统库 API 文档](../api/index.html)列出类型、函数和用法。完整教程收录在 [Scoop 图书](https://book.scoop-lang.org/)，界面开发见[《Scoop UI 编程指南》](https://book.scoop-lang.org/ui/)。
+[语言参考](../reference/index.html)说明每条语法规则的含义。[库 API 文档](../api/index.html)列出类型、函数和用法。完整教程收录在 [Scoop 图书](https://book.scoop-lang.org/)，界面开发见[《Scoop UI 编程指南》](https://book.scoop-lang.org/ui/)。
