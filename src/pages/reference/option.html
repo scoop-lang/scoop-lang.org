@@ -16,6 +16,15 @@
   <li>引用类型、<code>Ptr</code> 与 <code>FunPtr</code> 的 <code>Option</code> 不占用额外空间，<code>None</code> 用全零表示。</li>
 </ul>
 
+<h3 id="presence">只判断有无值</h3>
+<p>只读属性 <code>isSome</code> 和 <code>isNone</code> 返回 <code>Boolean</code>，无需比较载荷。它们只检查最外层。要取出值，用 <code>when</code> 解构或用 <code>?:</code> 给出默认值。</p>
+<pre><code class="language-scoop">fun main() {
+    val email: String?? = Some(None)
+    println(email.isSome)             // true
+    println(email.isNone)             // false
+    println((email ?: None).isNone)   // true
+}</code></pre>
+
 <h2 id="operators">空安全运算符</h2>
 <div class="table-wrap"><table>
   <tr><th>表达式</th><th>等价写法</th><th>结果类型</th></tr>
@@ -81,7 +90,7 @@ fun main() {
   <li><code>!!</code> 在确信有值时强制取出；</li>
   <li>标准库 <code>scoop.std</code> 中的扩展函数 <code>map</code>、<code>flatMap</code>、<code>filter</code>、<code>fold</code>、<code>getOrElse</code>、<code>orElse</code> 等（需要 <code>import scoop.*</code>）。</li>
 </ul>
-<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.1.2
+<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.2.0
 
 import scoop.*
 

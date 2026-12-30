@@ -1,10 +1,11 @@
-//! dep: scoop:scoop.std:0.1.2
+//! dep: scoop:scoop.std:0.2.0
 
 import scoop.text.*
 
 interface Animal {
     val name: String
-    fun sound(): String
+        get() !{}
+    fun sound(): String !{}
     fun greet(): String = f"${name} says ${sound()}"
 }
 

@@ -7,8 +7,8 @@ version = "0.1.0"
 kind = "executable"
 
 [dependencies]
-"scoop:scoop.asyncio" = "0.1.1"
-"scoop:scoop.http.server" = "0.1.1"
+"scoop:scoop.asyncio" = "0.2.0"
+"scoop:scoop.http.server" = "0.2.0"
 
 [build-dependencies]
-"scoop:scoop-codec-generator" = "0.1.0"
+"scoop:scoop-codec-generator" = "0.2.0"

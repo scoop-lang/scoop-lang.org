@@ -1,5 +1,7 @@
-fun longer(left: String, right: String): String =
-    if (left.charLength >= right.charLength) left else right
+fun longer(left: String, right: String): String = if (left.charLength >= right.charLength)
+    left
+else
+    right
 
 fun main(args: Array<String>): Int {
     if (args.size == 1L) {

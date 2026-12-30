@@ -14,7 +14,7 @@
   <tr><td><code>IllegalStateException(message)</code></td><td>状态协议被破坏，例如初始化循环、重复恢复 continuation</td></tr>
   <tr><td><code>CharacterCodingException</code></td><td>严格 UTF-8 解码失败，<code>byteOffset</code> 给出首个非法字节的位置</td></tr>
   <tr><td><code>ResourceUseException</code></td><td><code>use</code> 的正文与清理都失败，见<a href="#use">use</a></td></tr>
-  <tr><td><code>MissingContextException</code></td><td>缺少所需的 <a href="functions.html#context">task-local Context</a> 绑定</td></tr>
+  <tr><td><code>MissingContextException</code></td><td>动态读取缺少绑定时的运行时兜底。<a href="effects.html#entry">必需绑定</a>在编译时检查，可选查询用 <code>askOrNone</code></td></tr>
   <tr><td><code>CancellationException</code></td><td>协程被取消，见<a href="concurrency.html#cancellation">取消</a></td></tr>
 </table></div>
 <p>除 <code>Throwable</code> 与 <code>Exception</code> 外，核心库的异常类都是 final 的。自定义异常通常继承 <code>Exception</code>，也可以直接继承 <code>Throwable</code>：</p>
@@ -75,6 +75,7 @@ fun main() {
 </ul>
 
 <h2 id="uncaught">未捕获异常与退出</h2>
+<p>编译器推导<a href="effects.html#throw">异常效应 <code>Throw&lt;T&gt;</code></a>。若无法排除异常逸出 <code>main</code>，默认发出 <code>W1130</code>，项目可将它<a href="modules.html#diagnostics">提升为错误</a>。函数显式承诺 <code>!{}</code> 时，即使调用方会捕获异常，函数自身也必须满足该承诺。</p>
 <p>异常逃出 <code>main</code>（或顶层属性初始化）时，程序向 stderr 输出异常类型和已有的栈快照，刷新输出后以<strong>退出码 1</strong> 结束。语言级 trap（例如运行时检测到的致命错误）同样以退出码 1 结束，它不是可捕获的异常，不执行 <code>finally</code>。</p>
 <pre><code class="language-sh">$ scoop run --release boom.scoop; echo "exit=$?"
 scoop: uncaught exception: …IllegalStateException

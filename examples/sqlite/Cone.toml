@@ -7,10 +7,10 @@ version = "0.1.0"
 kind = "executable"
 
 [dependencies]
-"scoop:scoop.asyncio" = "0.1.1"
-"scoop:scoop.db" = "0.1.0"
-"scoop:scoop.db.sql" = "0.1.0"
-"scoop:scoop.db.sqlite" = "0.1.0"
+"scoop:scoop.asyncio" = "0.2.0"
+"scoop:scoop.db" = "0.2.0"
+"scoop:scoop.db.sql" = "0.2.0"
+"scoop:scoop.db.sqlite" = "0.2.0"
 
 [build-dependencies]
-"scoop:scoop-db-generator" = "0.1.0"
+"scoop:scoop-db-generator" = "0.2.0"

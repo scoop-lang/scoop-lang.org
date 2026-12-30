@@ -5,8 +5,11 @@ struct Vec2(val x: Double, val y: Double) : ToString {
 }
 
 sealed interface Expr {}
+
 struct Num(val value: Int) : Expr
+
 struct Add(val left: Expr, val right: Expr) : Expr
+
 struct Mul(val left: Expr, val right: Expr) : Expr
 
 fun eval(e: Expr): Int = when (e) {

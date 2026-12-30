@@ -1,0 +1,144 @@
+<!-- title: 静态效应与任务绑定; nav: reference; layout: reference; description: 在 Scoop 中用 effect 声明行为和任务绑定，读懂 !{}、using、ask、handle 与回调效应行。排查 E1134 和 W1130，迁移旧版 context 写法。 -->
+<h1>静态效应与任务绑定</h1>
+<p class="intro">返回类型告诉你调用会得到什么。效应行说明调用还可能向外传播哪些行为、需要哪些绑定、抛出哪些异常。Scoop 从函数体推导这份集合，也允许你在签名中给它设上界。</p>
+
+<h2 id="binding">从一次播报看 effect、using 和 handle</h2>
+<p>同一趟车经过不同车站。播报函数需要站名，中间的 <code>arrival()</code> 只管选择车次。把下面的程序保存为 <a href="../examples/effects.scoop" download>effects.scoop</a>，运行 <code>scoop run effects.scoop</code>。</p>
+{{example effects}}
+<ol class="steps">
+  <li><code>effect Station(String)</code> 声明一个名为 <code>Station</code> 的效应，绑定的值是 <code>String</code>。括号里的类型叫作载荷类型。</li>
+  <li><code>using(name: Station)</code> 在进入 <code>announce</code> 时读取站名。<code>arrival</code> 的效应行也包含 <code>Station</code>，它自己无需查询或转交站名。</li>
+  <li><code>handle(Station("苏州"))</code> 在当前任务中提供站名，满足块内的需求。内层暂时改成“上海”，离开时恢复“苏州”。最外层结束后，可选查询得到 <code>None</code>。</li>
+</ol>
+<p>把 <code>main</code> 中最后一条 <code>println</code> 语句改成 <code>println(arrival())</code> 再执行 <code>scoop check effects.scoop</code>。编译器会报告 <a href="#entry"><code>E1134</code></a>，并沿 <code>main → arrival → announce</code> 指出缺少的绑定。</p>
+
+<h2 id="rows">怎样读效应行</h2>
+<p>效应写在参数列表和可选的结果类型之后，放在 <code>where</code> 或函数体之前。下面的 <code>Audit</code> 是程序自己声明的无载荷标记。</p>
+<pre><code class="language-scoop">effect Audit
+
+fun double(n: Int): Int !{} = n * 2
+
+fun logChange(n: Int) !{Audit, ..} {
+    println(n)
+}
+
+fun preview(n: Int): Int forbids {Audit} = double(n)</code></pre>
+<div class="table-wrap"><table>
+  <tr><th>声明写法</th><th>调用者看到的效应</th></tr>
+  <tr><td>有正文，省略后缀</td><td>编译器从正文和 <code>using</code> 入口需求推导。省略实参时才计入相应默认值的求值效应。</td></tr>
+  <tr><td><code>!{}</code></td><td>不向外传播任何受跟踪的效应。这个承诺本身不保证没有内存写入、分配或输出。</td></tr>
+  <tr><td><code>!{Audit}</code></td><td>封闭上界。即使实现没有用到 <code>Audit</code>，调用者也要按声明的上界检查。</td></tr>
+  <tr><td><code>!{Audit, ..}</code></td><td>开放行。把 <code>Audit</code> 加到推导结果中，保留其他效应。</td></tr>
+  <tr><td><code>forbids {Audit}</code></td><td>函数对外的行必须排除 <code>Audit</code>。已在函数内合法处理的效应不会传出。</td></tr>
+  <tr><td>无正文，省略整个契约</td><td>允许任意效应。接口方法、抽象成员等需要更精确的上界时应显式声明。</td></tr>
+</table></div>
+<p>例如给下面的除法承诺 <code>!{}</code> 会触发 <code>E1131</code>。编译器还要考虑 <code>n</code> 为零的情况。</p>
+<pre data-check="error"><code class="language-scoop">fun share(n: Int): Int !{} = 50 / n</code></pre>
+
+<h2 id="markers">标记、required 与 effectalias</h2>
+<p>普通标记可以一直传到 <code>main</code>。<code>required effect</code> 表示必须在到达入口前满足的需求。带载荷的效应自动具有这一要求。下面把写入操作限制在批处理块内。</p>
+<pre><code class="language-scoop">effect Audit
+required effect Batch { internal handle }
+effectalias Changes = {Audit, Batch}
+
+fun save() !{..Changes} {
+    println("saved")
+}
+
+fun main() {
+    handle(Batch) { save() }
+}</code></pre>
+<p><code>effectalias</code> 给固定集合起名，<code>..Changes</code> 展开为两个标记。<code>handle(Batch)</code> 满足 <code>Batch</code>，留下 <code>Audit</code>。标记没有运行时操作，分批、事务提交、线程切换等行为都要由库的实际代码实现。</p>
+<p>无载荷标记默认不允许直接处理。<code>internal handle</code> 允许同一 Cone 内的代码处理，<code>private handle</code> 限定在文件内。带载荷效应默认可在声明可见的范围内提供值。公开接口中出现的效应也须对使用者可见。</p>
+
+<h2 id="lookup">入口读取与按需查询</h2>
+<div class="table-wrap"><table>
+  <tr><th>写法</th><th>读取时机</th><th>对调用者的要求</th></tr>
+  <tr><td><code>using(name: Station)</code></td><td>实参和默认值求值后，进入用户正文前按序读取一次。<code>_</code> 省略名称，仍会读取。</td><td>必须提供 <code>Station</code></td></tr>
+  <tr><td><code>ask&lt;Station&gt;()</code></td><td>执行到表达式时，取得当前站名。</td><td>必须提供 <code>Station</code></td></tr>
+  <tr><td><code>askOrNone&lt;Station&gt;()</code></td><td>执行到表达式时，得到 <code>Some(name)</code> 或 <code>None</code>。</td><td>可以缺失</td></tr>
+</table></div>
+<p><code>using</code> 可写在具名函数和无存储的计算属性前。构造器、lambda、函数类型、存储属性以及 <code>@Extern</code>、<code>@NoGC</code> 声明不能用此前缀。只有带载荷的效应可以读取。</p>
+<pre><code class="language-scoop">effect Origin(String)
+effect Destination(String)
+
+using(from: Origin, to: Destination)
+fun route(): String = from + " → " + to
+
+fun main() {
+    handle(Origin("苏州"), Destination("上海")) {
+        println(route())
+    }
+}</code></pre>
+<p>键由效应声明及有序类型实参确定。两个载荷都是 <code>String</code>，仍可以分别绑定。同一列表内不能重复键。所有载荷先在外层按顺序求值一次，然后才安装绑定。<code>handle</code> 是当前函数的词法块，正常退出、抛出异常和提前跳转都会逆序恢复，挂起会保留绑定。</p>
+
+<h3 id="context">迁移旧版 context</h3>
+<p>从 0.2.0-alpha.1 起，按引用类型绑定使用核心库的 <code>Context&lt;T: ref&gt;</code>。它遵守普通载荷效应的规则。要传 <code>Int</code> 等值类型，可以直接声明 <code>effect RetryLimit(Int)</code>。</p>
+<div class="table-wrap"><table>
+  <tr><th>0.1 写法</th><th>当前写法</th></tr>
+  <tr><td><code>context(log: Logger)</code></td><td><code>using(log: Context&lt;Logger&gt;)</code></td></tr>
+  <tr><td><code>context(logger) { … }</code></td><td><code>handle(Context(logger)) { … }</code></td></tr>
+  <tr><td>按接口类型提供实现</td><td><code>handle(Context&lt;Logger&gt;(console)) { … }</code></td></tr>
+  <tr><td>捕获缺失异常再选默认值</td><td><code>contextOrNone&lt;Logger&gt;() ?: fallback</code></td></tr>
+</table></div>
+<p><code>currentContext&lt;T&gt;()</code> 等价于 <code>ask&lt;Context&lt;T&gt;&gt;()</code>。可选的 <code>contextOrNone&lt;T&gt;()</code> 等价于 <code>askOrNone&lt;Context&lt;T&gt;&gt;()</code>。精确类型的区别见<a href="functions.html#context">接口与实现的例子</a>。</p>
+
+<h2 id="callbacks">回调与行参数 effect E</h2>
+<p>给回调单独写行，可以让同一个函数在不同调用点保留不同的需求。<code>E</code> 代表一整行，编译器从传入的回调推导它。</p>
+<pre><code class="language-scoop">effect Station(String)
+effect Blocking
+
+fun &lt;T, effect E&gt; readNow(block: () -&gt; T !E): T !E
+    where Blocking !in E = block()
+
+fun name(): String !{Station} = readNow { ask&lt;Station&gt;() }
+
+fun main() {
+    handle(Station("苏州")) {
+        println(name())
+    }
+}</code></pre>
+<p>第一个 <code>!E</code> 描述调用回调时的效应，第二个 <code>!E</code> 让 <code>readNow</code> 传播这份效应。<code>where Blocking !in E</code> 在传入回调时就排除 <code>Blocking</code>。<code>forbids</code> 则检查函数处理后的对外行。</p>
+<p><code>!{Audit, ..E}</code> 允许标记和整行 <code>E</code>，<code>!{..E, ..F}</code> 合并两行。<code>!(E - {Audit})</code> 声明更窄的上界，函数体仍要证明它满足这个上界。效应行不能单独区分重载，也不会产生新的泛型实例。</p>
+
+<h3 id="inference">回调省略效应行时怎样推导</h3>
+<p>有正文的具名函数会为每个省略效应行的直接回调参数推导独立的行。下面三个函数接收相同的参数，调用它们时的要求却不同。</p>
+<pre><code class="language-scoop">fun &lt;T&gt; evaluate(block: () -&gt; T): T = block()
+fun &lt;T&gt; defer(block: () -&gt; T): () -&gt; T = { block() }
+fun &lt;T&gt; ignore(block: () -&gt; T) = Unit</code></pre>
+<ul>
+  <li><code>evaluate</code> 立即执行回调，调用处承担回调的效应。</li>
+  <li><code>defer</code> 把这份效应留给返回的闭包。创建闭包时不必提供回调所需的绑定。</li>
+  <li><code>ignore</code> 不调用回调，不传播它执行时的效应。若形参有显式限制，传入时依然要检查。</li>
+</ul>
+<p>可写字段、抽象成员和无法从来源推导的嵌套函数类型省略行时允许任意效应。比如把函数存进可写的回调表，若只允许抛出异常，可以把元素类型写成 <code>() -&gt; Unit !{Throw&lt;Throwable&gt;}</code>。写入和取出都遵循这份契约。遇到 <code>E1132</code> 时，先对照传入的函数值与目标位置的行。遇到 <code>E1133</code> 时，还要检查回调是否违反行参数的限制。</p>
+
+<h3 id="closures">创建闭包和执行闭包</h3>
+<pre><code class="language-scoop">effect Station(String)
+
+fun later(): (() -&gt; String !{Station}) !{} = { ask&lt;Station&gt;() }
+
+using(name: Station)
+fun snapshot(): (() -&gt; String !{}) = { name }</code></pre>
+<p><code>later()</code> 只创建闭包，调用返回的闭包时才需要站名。即使在 <code>handle</code> 内创建它，离开后也要为调用提供绑定。<code>snapshot()</code> 在入口先取值，闭包捕获这个字符串，之后可以独立调用。普通闭包不会自动保存任务绑定。<a href="concurrency.html#structured">子任务</a>则继承启动时的绑定快照。</p>
+<p>允许 <code>() -&gt; Int !{Audit}</code> 的位置也能接收效应行为空的回调。反过来，要求 <code>() -&gt; Int !{}</code> 的位置不能接收会传播 <code>Audit</code> 的回调。覆写方法须满足继承的契约，不能扩大对外行，<code>using</code> 的键及顺序也须相同。</p>
+
+<h2 id="throw">Throw 与 try/catch</h2>
+<p><code>Throw&lt;T&gt;</code> 表示可能抛出 <code>T</code> 或其子类。显式 <code>throw</code> 和整数除零、下标越界、<code>!!</code> 等隐式检查都可能引入它。要消除对应的异常路径，用<a href="exceptions.html#try">匹配的 catch</a>。<code>handle</code> 不能处理 <code>Throw</code>。</p>
+<pre><code class="language-scoop">fun share(total: Int, n: Int): Int !{Throw&lt;ArithmeticException&gt;} = total / n
+
+fun shareOrNone(total: Int, n: Int): Int? !{} = try {
+    Some(share(total, n))
+} catch (_: ArithmeticException) {
+    None
+}</code></pre>
+<p>如果在相除前先用 <code>if (n == 0) return None</code> 排除零，编译器也能根据这个局部条件去掉该次除法的异常。<code>catch</code> 和 <code>finally</code> 自己抛出的异常仍要计入。</p>
+
+<h2 id="entry">入口诊断 E1134 与 W1130</h2>
+<ul>
+  <li>可执行程序的 <code>main</code> 可以保留普通行为标记。遗留必需绑定、<code>required</code> 标记，或无法排除这些需求的未知行，都会报 <code>E1134</code>。沿诊断中的调用路径找出读取点，再选择提供绑定或改成可选查询。</li>
+  <li>可能逸出 <code>main</code> 的异常默认合并为一条 <code>W1130</code> 警告。<a href="modules.html#diagnostics">项目可以将它提升为错误</a>。单文件也可给 <code>main</code> 写 <code>forbids {Throw&lt;Throwable&gt;}</code>。</li>
+  <li>需要在进入 <code>main</code> 前执行的顶层初始化器不能留下未处理的效应。若初始化可能失败，可以把它放进函数，在调用处处理异常。</li>
+  <li>显式上界和禁止项始终严格检查。原生应用动态库的 <code>appInit</code> 隐式要求 <code>!{}</code>。</li>
+</ul>
+<p>继续阅读<a href="https://book.scoop-lang.org/programming/part05-errors/effects.html">《Scoop 程序设计》的效应专题</a>或<a href="https://github.com/scoop-lang/scoop/blob/v{{release}}/docs/effects/DESIGN.md">静态效应设计</a>。</p>

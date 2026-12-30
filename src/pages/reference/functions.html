@@ -1,6 +1,6 @@
 <!-- title: 函数与闭包; nav: reference; layout: reference; description: Scoop 的函数：声明与结果类型、默认参数、命名参数与 vararg、实参求值顺序、扩展函数与扩展属性、函数类型、lambda 与匿名函数、捕获规则、函数引用、重载决议与 task-local Context。 -->
 <h1>函数与闭包</h1>
-<p class="intro">直接调用具名函数时，可以使用形参名称和默认值。把函数作为值传递后，调用方式由<a href="#function-types">函数类型</a>决定。这个类型只保留接收者、参数类型、返回类型和挂起标记等信息。</p>
+<p class="intro">直接调用具名函数时，可以使用形参名称和默认值。把函数作为值传递后，调用方式由<a href="#function-types">函数类型</a>决定。除了接收者、参数、结果和挂起性，还会检查<a href="effects.html#callbacks">调用函数值时的效应</a>。</p>
 
 <h2 id="declarations">函数声明</h2>
 <pre><code class="language-scoop">fun add(a: Int, b: Int): Int {
@@ -303,10 +303,10 @@ fun main() {
 <h2 id="suspend">挂起函数</h2>
 <p>挂起性是函数签名的一部分。覆写方法时必须保留原声明的挂起性。两个函数如果只有 <code>suspend</code> 修饰符不同，编译器会将它们视为重复声明。具体哪些位置允许挂起，见<a href="concurrency.html#suspend">挂起函数的调用规则</a>。</p>
 
-<h2 id="context">task-local Context</h2>
-<p>Scoop 保留 Kotlin 的 <code>context(name: T)</code> 写法，但语义是<strong>属于当前逻辑任务的动态绑定</strong>，而不是在调用点隐式传参。声明处用 <code>context(…)</code> 前缀列出所需的类型，调用方用 <code>context(value) { … }</code> 在一段代码中安装绑定：</p>
+<h2 id="context">按引用类型绑定 Context</h2>
+<p>核心库的 <code>Context&lt;T: ref&gt;</code> 是一个带载荷的<a href="effects.html">效应</a>。调用方按接口提供日志器，<code>report</code> 进入正文前读取它。</p>
 <pre><code class="language-scoop">interface Logger {
-    fun write(message: String)
+    fun write(message: String) !{}
 }
 
 class ConsoleLogger : Logger {
@@ -315,29 +315,18 @@ class ConsoleLogger : Logger {
     }
 }
 
-context(logger: Logger)
+using(logger: Context&lt;Logger&gt;)
 fun report(message: String) {
-    logger.write(f"[report] ${message}")
-}
-
-fun process() {
-    report("processing")              // 中间函数不需要声明 context
+    logger.write(message)
 }
 
 fun main() {
-    val logger: Logger = ConsoleLogger()
-    context(logger) {
-        process()
+    val console = ConsoleLogger()
+    handle(Context&lt;Logger&gt;(console)) {
+        report("ready")
     }
 }</code></pre>
-<ul>
-  <li>绑定按<strong>精确的静态类型</strong>查找，不考虑子类型：用 <code>ConsoleLogger</code> 类型的值安装的绑定不满足对 <code>Logger</code> 的需求。上例先把值赋给 <code>Logger</code> 类型的变量再安装。</li>
-  <li>进入带 <code>context(…)</code> 的函数体时按顺序取得全部绑定；缺少任一绑定时抛出 <code>MissingContextException</code>，由调用方捕获。</li>
-  <li>键必须是非空的引用类型（class、interface、<code>String</code>、数组、函数值等），值类型和 <code>Option</code> 不能直接作为键。同一列表中的键不能重复，同一类型的多种角色需要不同的包装类型。</li>
-  <li><code>context(value) { … }</code> 一次安装一个绑定，多项用嵌套。内层同类型的绑定覆盖外层，离开代码块（包括 <code>return</code>、异常）时恢复；挂起不算离开。</li>
-  <li>前缀可以用于顶层、成员、扩展和局部的具名函数，以及计算属性；不能用于构造函数、lambda、函数类型或 <code>@Extern</code>/<code>@NoGC</code> 声明。上下文列表不参与重载与函数类型。</li>
-  <li><code>startCoroutine</code>、<code>launch</code>、<code>async</code> 启动的子任务继承启动时的绑定快照，之后父子任务各自的重新绑定互不影响。普通闭包不会捕获 Context。</li>
-</ul>
+<p><code>Context(console)</code> 推导出的键是 <code>Context&lt;ConsoleLogger&gt;</code>，满足不了 <code>Context&lt;Logger&gt;</code>。这里显式选择接口键。只在有日志器时记录消息，可以改用 <code>contextOrNone&lt;Logger&gt;()</code>。另见<a href="effects.html#context">旧版写法迁移</a>与<a href="effects.html#closures">闭包读取绑定的时机</a>。</p>
 
 <h2 id="compat-modifiers">inline 与兼容修饰符</h2>
 <p><code>inline</code> 建议编译器在优化构建中尝试内联。编译器在每个调用点独立决定是否展开。标在属性上时，建议适用于该属性已有的 getter 和 setter。单独标在访问器上时只作用于这个访问器。覆写方法使用自身的标记。</p>

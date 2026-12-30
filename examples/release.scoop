@@ -1,28 +1,30 @@
 @Extern(name = "malloc")
-fun nativeMalloc(size: ULong): Ptr<Unit>
+fun nativeMalloc(size: ULong): Ptr<Unit> !{}
 
 @Extern(name = "free")
-fun nativeFree(address: Ptr<Unit>)
+fun nativeFree(address: Ptr<Unit>) !{}
 
-final class NativeOwner public constructor(private var handle: Option<Ptr<Unit>>): Closeable {
+final class NativeOwner public constructor(private var handle: Option<Ptr<Unit>>) : Closeable {
     public override fun close() {
         val owned = handle
         handle = None
         when (owned) {
-            case Some(val value) -> @Unsafe
-            {
-                nativeFree(value)
-            }
+            case Some(val value) ->
+                @Unsafe
+                {
+                    nativeFree(value)
+                }
             case None -> {}
         }
     }
 
     release {
         when (handle) {
-            case Some(val value) -> @Unsafe
-            {
-                nativeFree(value)
-            }
+            case Some(val value) ->
+                @Unsafe
+                {
+                    nativeFree(value)
+                }
             case None -> {}
         }
     }

@@ -1,9 +1,9 @@
-<!-- title: Scoop; nav: home; description: Scoop 是一门静态类型编程语言，采用 Kotlin 风格的语法，支持值类型、模式匹配和结构化并发。把程序编译成原生代码或 WebAssembly，在桌面、移动设备和浏览器中运行。 -->
+<!-- title: Scoop; nav: home; description: Scoop 是一门静态类型编程语言，采用 Kotlin 风格的语法，支持值类型、模式匹配、静态效应和结构化并发。把程序编译成原生代码或 WebAssembly，在桌面、移动设备和浏览器中运行。 -->
 <section class="hero">
   <div>
     <a class="eyebrow" href="https://github.com/scoop-lang/scoop/releases/tag/v{{release}}">Scoop {{release}} · 发行说明 ↗</a>
     <h1>用熟悉的语法，<br><span class="grad">写跨平台应用。</span></h1>
-    <p class="lead">Scoop 是一门静态类型语言，沿用 Kotlin 的核心语法，支持值类型、模式匹配和结构化并发。你可以用 LLVM 编译原生程序，也可以生成 WebAssembly，在浏览器和 Node.js 中运行。</p>
+    <p class="lead">Scoop 是一门静态类型语言，沿用 Kotlin 的核心语法，支持值类型、模式匹配、静态效应和结构化并发。你可以用 LLVM 编译原生程序，也可以生成 WebAssembly，在浏览器和 Node.js 中运行。</p>
     <div class="actions">
       <a class="btn btn-primary" href="docs/install.html">快速开始 →</a>
       <a class="btn btn-ghost" href="docs/tour.html">语言导览</a>
@@ -31,6 +31,7 @@
       <button class="tab active" type="button"><strong>集合与闭包</strong><span>筛选分数，统计词频</span></button>
       <button class="tab" type="button"><strong>值类型与解构</strong><span>更新坐标，保留原值</span></button>
       <button class="tab" type="button"><strong>可选值</strong><span>区分用户不存在和邮箱未填写</span></button>
+      <button class="tab" type="button"><strong>静态效应</strong><span>为同一趟车切换播报站名</span></button>
       <button class="tab" type="button"><strong>泛型</strong><span>为不同类型复用同一段逻辑</span></button>
       <button class="tab" type="button"><strong>调用 C 函数</strong><span>绑定原生符号，标出调用边界</span></button>
     </div>
@@ -38,6 +39,7 @@
       <div class="panel active">{{example collections}}</div>
       <div class="panel">{{example structs}}</div>
       <div class="panel">{{example options}}</div>
+      <div class="panel">{{example effects}}<a href="reference/effects.html">了解效应行与任务绑定 →</a></div>
       <div class="panel">{{example generics}}</div>
       <div class="panel">{{example ffi}}</div>
     </div>

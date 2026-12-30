@@ -8,7 +8,8 @@
     "return", "break", "continue", "throw", "try", "catch", "finally", "import", "package",
     "this", "super", "true", "false", "suspend", "override", "open", "abstract", "sealed",
     "final", "private", "public", "internal", "protected", "operator", "infix", "inline",
-    "constructor", "init", "get", "set", "by", "where", "const", "inner", "context",
+    "constructor", "init", "get", "set", "by", "where", "const", "inner",
+    "effect", "effectalias", "required", "using", "ask", "askOrNone", "handle", "forbids",
     "release", "until", "vararg", "crossinline", "noinline", "lateinit", "it",
   ]);
   const BUILTIN_VALUES = new Set(["Some", "None", "Unit"]);

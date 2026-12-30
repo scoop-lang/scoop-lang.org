@@ -36,6 +36,12 @@
 </ol>
 <p>如果用 <code>else</code> 接住其余状态，新增的 <code>Early</code> 也会落进这个分支。这里逐个列出状态，就能让编译器在每次扩充枚举时重新检查这份列表。</p>
 
+<h2 id="effects">为同一趟车切换播报站名</h2>
+<p>车次记录里有目的地。沿途每个站播报时，还需要知道列车现在停在哪一站。下面是一个独立的<a href="../examples/effects.scoop" download>播报程序</a>。先猜猜第三行会显示哪个站名。</p>
+{{example effects}}
+<p><code>effect Station(String)</code> 给当前站名取了一个独立的名字。<code>announce</code> 用 <code>using</code> 读取它，<code>arrival</code> 只负责调用。内层 <code>handle</code> 临时把站名改成上海，离开时就恢复为苏州。最后一行用 <code>askOrNone</code> 查询，此时已经没有站名。</p>
+<p>如果在最后一行直接调用 <code>arrival()</code>，编译器会指出哪条调用路径缺少 <code>Station</code>。见<a href="../reference/effects.html">静态效应与任务绑定</a>。</p>
+
 <h2 id="more">接下来可以做什么</h2>
 <ul>
   <li id="testing">把 <code>label()</code> 的几种结果写成<a href="../reference/testing.html#declaring">测试用例</a>，用 <a id="operators" href="../reference/operators.html#equality"><code>==</code></a> 比较实际值和预期值。</li>

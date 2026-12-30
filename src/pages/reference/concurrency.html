@@ -101,7 +101,7 @@ fun main() {
   <li>作用域在正文结束后不再接受新的子任务，并在所有已登记的子任务完成后才发布结果。</li>
   <li>子任务的失败（取消以外的异常）立即传播给父任务，并请求取消其他子任务；<code>coroutineScope</code> 先等子树收尾，再在调用点重新抛出这个失败，调用方可以捕获。未被 <code>await</code> 的 <code>async</code> 失败同样会传播。</li>
   <li>每个 Job 保留首个记录的失败，后续的独立失败不会覆盖它。</li>
-  <li>子任务继承启动时的 <a href="functions.html#context">Context</a> 绑定快照。</li>
+  <li>子任务继承启动时的<a href="effects.html#lookup">任务绑定</a>快照。之后父子任务重新绑定互不影响，绑定的对象仍可能共享。挂起和恢复保留当前任务的绑定。</li>
 </ul>
 
 <h3 id="cancellation">取消</h3>
@@ -157,7 +157,7 @@ fun main() {
   <li>happens-before 由线程内的求值顺序、原子操作与同步原语按其契约建立。<code>val</code> 不自动提供跨线程同步；通过原子引用发布对象时，必须使用能建立同步的内存序。</li>
   <li>GC、写屏障与 safepoint 不替代用户数据的同步。</li>
 </ul>
-<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.1.6
+<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.2.0
 
 import scoop.platform.concurrent.*
 

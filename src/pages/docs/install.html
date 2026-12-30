@@ -24,7 +24,7 @@ Hello, Scoop!</code></pre>
 
 <h3 id="single-file-deps">单文件依赖</h3>
 <p>用到核心库以外的库时，在文件头写一行 <code>//! dep: group:name:version</code>，版本号要写全。比如<a href="tour.html#structs">车次查询程序</a>用 <code>scoop.std</code> 提供的字典，开头是这两行。</p>
-<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.1.2
+<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.2.0
 
 import scoop.collections.*</code></pre>
 <p>第一行声明依赖，<code>import</code> 引入名称。找不到匹配的本地产物时，包管理器会从默认 registry 下载依赖并缓存。可用 <code>scoop pm info scoop:scoop.std</code> 查看可用版本。<a href="../reference/modules.html#single-file">查看单文件依赖规则</a></p>
@@ -86,8 +86,8 @@ hello
 <p>在 <code>hello</code> 目录外新建一个项目。程序用 <code>scoop.json</code> 解析和输出 JSON，编译时用 <code>scoop-codec-generator</code> 为结构体生成读写方法。用 <code>--purpose build</code> 把生成器写进 <code>[build-dependencies]</code>，这样其他人拿到项目也能直接构建。</p>
 <pre><code class="language-sh">scoop new json --group dev.example --no-tests
 cd json
-scoop pm add scoop:scoop.json --version 0.1.0
-scoop pm add scoop:scoop-codec-generator --version 0.1.0 --purpose build</code></pre>
+scoop pm add scoop:scoop.json --version 0.2.0
+scoop pm add scoop:scoop-codec-generator --version 0.2.0 --purpose build</code></pre>
 <p>将下面的代码放入 <code>src/main.scoop</code>，替换模板内容。<code>import</code> 引入 JSON 库的名称，<code>@GenerateWith</code> 让工具链为 <code>User</code> 类型生成<a href="../reference/annotations.html#codecs">编解码方法</a>。展开清单可以核对依赖。</p>
 {{example json}}
 <p>在 <code>json</code> 目录中运行整个项目。首次运行时，包管理器从<a href="https://registry.scoop-lang.org/index.html">官方 registry</a> 获取依赖，把选中的版本和来源写入 <code>Cone.lock</code>。直接传入 <code>src/main.scoop</code> 会进入单文件模式，跳过清单中的依赖。</p>
@@ -233,6 +233,7 @@ scoop api --docs target/docs search Json</code></pre>
 <p>常用选项：<code>--release</code>（优化构建）、<code>--target &lt;triple&gt;</code>（交叉目标）、<code>--target-dir</code>（输出目录）、<code>-j</code>（并发编译进程数）、<code>--message-format json</code>（机器可读诊断）。</p>
 
 <h2 id="diagnostics">读懂编译器诊断</h2>
+<p>升级到 0.2.0-alpha.1 后，如果旧程序在 <code>context</code> 处报错，可以先看<a href="../reference/effects.html#context">任务绑定迁移表</a>。如果看到 <code>W1130</code>，沿 <code>note</code> 给出的调用路径检查可能从 <code>main</code> 逸出的异常。默认情况下这条警告不阻止构建。<a href="../reference/modules.html#diagnostics">将它设为错误</a>后会报告 <code>E1134</code>。</p>
 <p>以下格式适用于包含<a href="https://github.com/scoop-lang/scoop/pull/146">诊断编号更新</a>的工具链；较早版本可能仍显示阶段码。可用 <code>scoop --version</code> 确认正在使用的版本。</p>
 <pre><code class="language-text">error[E0501]: initializer of `n` must be of type Int, found String</code></pre>
 <p>编号由前缀、两位分类号和两位规则序号组成。<code>E0501</code> 中的 <code>05</code> 是类型与转换，<code>01</code> 是类型不匹配；它标识实际规则，同一规则在不同编译阶段或工具中使用同一个编号。具体措辞、类型名和位置会随程序变化。</p>

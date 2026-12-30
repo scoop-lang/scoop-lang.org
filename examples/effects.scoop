@@ -1,0 +1,17 @@
+effect Station(String)
+
+using(name: Station)
+fun announce(train: String): String = name + " · " + train + " 到站"
+
+fun arrival(): String = announce("D38")
+
+fun main() {
+    handle(Station("苏州")) {
+        println(arrival())
+        handle(Station("上海")) {
+            println(arrival())
+        }
+        println(arrival())
+    }
+    println(askOrNone<Station>() ?: "未设置车站")
+}

@@ -3,7 +3,7 @@
 <p class="intro">按关键字或运算符查找语言规则。点击条目可查看完整说明和代码示例。</p>
 <div class="rule-filter" role="search" hidden>
   <label for="rule-query">查找规则</label>
-  <input type="search" id="rule-query" placeholder="例如 ?.、when、闭包、E0904" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <input type="search" id="rule-query" placeholder="例如 ?.、when、effect、W1130" autocomplete="off" autocapitalize="none" spellcheck="false">
   <button type="button" hidden>清除</button>
   <span role="status"></span>
 </div>
@@ -34,6 +34,10 @@
   <div data-terms="option 可选值 空安全 null some none T? T??">
     <dt><a href="option.html#safe-call"><code>?.</code> 安全调用</a></dt>
     <dd>接收者为 <code>None</code> 时跳过实参求值。成员返回 <code>T?</code> 时，调用结果是 <a href="option.html#nested"><code>T??</code></a>。</dd>
+  </div>
+  <div data-terms="option 可选值 some none isSome isNone">
+    <dt><a href="option.html#presence"><code>isSome</code> 与 <code>isNone</code></a></dt>
+    <dd>只判断最外层是否有值，不要求载荷可以比较。</dd>
   </div>
   <div data-terms="option 可选值 空安全 some none unwrap">
     <dt><a href="option.html#elvis"><code>?:</code> 与 <code>!!</code></a></dt>
@@ -78,6 +82,14 @@
   <div data-terms="fun vararg 参数 函数调用 重载 命名参数 扩展">
     <dt><a href="functions.html#parameters">实参与形参</a></dt>
     <dd>显式实参按调用处的书写顺序求值，即使使用了<a href="functions.html#named-arguments">命名实参</a>。省略的<a href="functions.html#defaults">默认参数</a>随后按声明顺序求值。</dd>
+  </div>
+  <div data-terms="effect effectalias required using ask askOrNone handle context currentContext contextOrNone 任务绑定 上下文 E1130 E1134">
+    <dt><a href="effects.html#binding"><code>effect</code> 与任务绑定</a></dt>
+    <dd>用 <code>using</code> 或 <code>ask</code> 读取所需的值，在调用处用 <code>handle</code> 提供它。旧代码见<a href="effects.html#context">迁移 context</a>。</dd>
+  </div>
+  <div data-terms="效应行 effect row !{} !E !in forbids 回调 上界 E1131 E1132 E1133 E1135">
+    <dt><a href="effects.html#rows"><code>!{}</code> 与效应行</a></dt>
+    <dd>限制函数对外的行为，用<a href="effects.html#callbacks">行参数</a>保留传入回调的效应。</dd>
   </div>
   <div data-terms="lambda 匿名函数 var val 捕获 闭包 函数类型 ->">
     <dt><a href="functions.html#captures">闭包能捕获什么</a></dt>
@@ -126,6 +138,10 @@
   <div data-terms="cone.toml cone.lock package import 依赖 模块 public private internal 可见性 名称查找 导入">
     <dt><a href="modules.html#lookup">找不到声明</a></dt>
     <dd><a href="modules.html#manifest">项目清单</a>决定可用的依赖，<a href="modules.html#imports">import</a> 决定当前文件能用哪些短名称。声明还要满足<a href="classes.html#visibility">可见性规则</a>。</dd>
+  </div>
+  <div data-terms="main Throw W1130 E1134 unhandled-throw diagnostics 未处理 异常">
+    <dt><a href="effects.html#entry">入口诊断 <code>W1130</code> 与 <code>E1134</code></a></dt>
+    <dd>异常可能逸出入口时默认警告，可在 <a href="modules.html#diagnostics">Cone.toml 中设为错误</a>。未满足的必需绑定会直接阻止编译。</dd>
   </div>
   <div data-terms="main args 退出码 argv target 入口 参数 单文件">
     <dt><a href="modules.html#entry">程序入口</a></dt>

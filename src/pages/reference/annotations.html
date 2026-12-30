@@ -63,7 +63,7 @@ fun main() {}</code></pre>
   <tr><td><code>@constructor</code></td><td>主构造函数</td></tr>
   <tr><td><code>@receiver</code></td><td>扩展的接收者</td></tr>
   <tr><td><code>@return</code></td><td>结果</td></tr>
-  <tr><td><code>@throws Type</code></td><td>可能抛出的异常（只是说明，不是受检异常）</td></tr>
+  <tr><td><code>@throws Type</code></td><td>说明抛出条件。静态上界用<a href="effects.html#throw">异常效应</a>声明</td></tr>
   <tr><td><code>@see target</code></td><td>符号或 URL</td></tr>
   <tr><td><code>@since text</code></td><td>版本说明</td></tr>
 </table></div>
@@ -211,7 +211,7 @@ fun main() {
 <h2 id="generators">代码生成器</h2>
 <p>核心库注解 <code>@GenerateWith</code> 的第一个参数是生成器名，第二个参数是字符串数组，每项写出实现者已声明或继承的完整接口类型，如 <code>"ValueDecoder&lt;User&gt;"</code>。构建时，生成器返回普通 Scoop 方法体，由编译器在实现者的作用域内检查。</p>
 <p>在项目的 <code>Cone.toml</code> 里用 <code>[build-dependencies]</code> 声明用到的生成器。也可以在项目根目录执行下面的命令，添加编解码生成器。</p>
-<pre><code class="language-sh">scoop pm add scoop:scoop-codec-generator --version 0.1.0 --purpose build</code></pre>
+<pre><code class="language-sh">scoop pm add scoop:scoop-codec-generator --version 0.2.0 --purpose build</code></pre>
 <p>包管理器把生成器及其依赖单独锁定在 <code>Cone.lock</code> 中。交叉编译时，工具链为构建机编译和缓存生成器，为应用的目标平台编译 <code>[dependencies]</code> 中的库。</p>
 <div class="table-wrap"><table>
   <tr><th>注解中的名称</th><th>构建依赖</th><th>生成内容</th></tr>

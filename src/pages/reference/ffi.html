@@ -7,10 +7,10 @@
 struct DivResult(val quot: Int, val rem: Int)
 
 @Extern(name = "div")
-fun cDiv(numerator: Int, denominator: Int): DivResult
+fun cDiv(numerator: Int, denominator: Int): DivResult !{}
 
 @Extern(name = "strlen")
-fun cStrlen(text: Ptr&lt;Int8&gt;): ULong
+fun cStrlen(text: Ptr&lt;Int8&gt;): ULong !{}
 
 fun main() {
     @Unsafe {
@@ -23,6 +23,7 @@ fun main() {
 <pre data-check="skip"><code class="language-scoop">annotation class Extern(val lib: String = "", val name: String = "", val abi: String = "c", val captureErrno: Boolean = false)</code></pre>
 <ul>
   <li><code>@Extern</code> 只能用于顶层、非泛型、非挂起的函数，函数体必须省略。<code>name</code> 是原生符号名，省略时使用声明名；<code>lib</code> 是逻辑库名（不是路径），对应清单中的 <a href="#native-libraries"><code>[[native.libraries]]</code></a>，空串表示默认命名空间（如 libc）。</li>
+  <li>无正文声明省略<a href="effects.html#rows">效应行</a>会让调用者按任意效应检查。这里的 C 函数不传播 Scoop 效应，故声明 <code>!{}</code>。原生内存访问、调用约定与安全要求仍须单独满足。</li>
   <li>C ABI（默认 <code>abi = "c"</code>）的 extern 函数是 <strong>unsafe</strong> 的，只能在 unsafe 上下文中调用。</li>
   <li>签名中的每个参数与结果都必须是 <a href="#c-types">C-FFI-safe</a> 的类型；<code>String</code>、数组、class 等托管引用出现在 C 边界上是编译错误。</li>
   <li>不支持 C 的可变参数（<code>printf</code> 式的 <code>...</code>），需要时用 C 包装函数。Scoop 的 <code>vararg</code> 也不能用于 C extern。</li>
@@ -90,7 +91,7 @@ fun size(text: String): Long = text.byteLength    // 编译错误：String 是�
 <p>普通的 C extern 调用会让当前线程进入“原生安全”状态，使 GC 可以在调用期间并发工作。<code>@GCLeaf</code> 为短小的 C 函数省去这次状态切换，调用开销接近直接的 C 调用。作为交换，FFI 作者必须保证该函数及其同步调用的一切：不回调 Scoop、不进入运行时，不阻塞等待（I/O、锁、sleep、join 等），并且尽快返回——执行缓慢会延迟 GC。违反这些约束属于未定义行为，编译器无法检查。</p>
 <pre><code class="language-scoop">@GCLeaf
 @Extern(name = "abs")
-fun cAbs(x: Int): Int
+fun cAbs(x: Int): Int !{}
 
 fun main() {
     @Unsafe {
@@ -101,7 +102,7 @@ fun main() {
 <h2 id="errno">捕获 errno</h2>
 <p><code>captureErrno = true</code> 让调用同时返回 C 函数返回时的 <code>errno</code>。声明的结果必须写成 <code>(R, Int)</code>，其中 <code>R</code> 是原生函数的结果类型（<code>void</code> 写作 <code>Unit</code>）：</p>
 <pre><code class="language-scoop">@Extern(name = "close", captureErrno = true)
-fun closeWithErrno(fd: Int): (Int, Int)
+fun closeWithErrno(fd: Int): (Int, Int) !{}
 
 fun main() {
     @Unsafe {
@@ -153,7 +154,7 @@ fun main() {
 <h2 id="funptr">FunPtr 与回调</h2>
 <p><code>FunPtr&lt;F&gt;</code> 是 C 函数指针，<code>F</code> 是描述原生签名的普通函数类型，各参数与结果必须是 C-FFI-safe 的。期望类型为 <code>FunPtr&lt;F&gt;</code> 时，<code>::name</code> 直接解析为该函数的原生地址：</p>
 <pre><code class="language-scoop">@Extern(name = "qsort")
-fun cQsort(base: Ptr&lt;Unit&gt;, count: ULong, size: ULong, compare: FunPtr&lt;(Ptr&lt;Unit&gt;, Ptr&lt;Unit&gt;) -&gt; Int&gt;)
+fun cQsort(base: Ptr&lt;Unit&gt;, count: ULong, size: ULong, compare: FunPtr&lt;(Ptr&lt;Unit&gt;, Ptr&lt;Unit&gt;) -&gt; Int&gt;) !{}
 
 @NoGC
 fun compareInts(a: Ptr&lt;Unit&gt;, b: Ptr&lt;Unit&gt;): Int {
@@ -178,6 +179,7 @@ fun main() {
   <li>目标必须是 <strong><code>@NoGC</code> 的顶层具名函数</strong>，不能是泛型、挂起、extern、成员或扩展函数；签名必须与 <code>F</code> 完全相同。lambda、局部函数、绑定引用和已有的函数值都不能转换为 <code>FunPtr</code>。</li>
   <li>没有期望类型时，<code>val f = ::name</code> 得到的是普通的托管函数值，之后不能再转换为 <code>FunPtr</code>。</li>
   <li><code>FunPtr</code> 没有构造函数，也不能在 Scoop 中调用；它只用于传给原生代码。这种静态回调只能由原生方在同一线程上同步调用。</li>
+  <li><code>foreignCallback</code> 在注册时保存<a href="effects.html#lookup">任务绑定</a>快照。闭包的必需绑定和标记计入注册表达式，回调抛出的异常由桥接入口转成状态。</li>
   <li>需要原生代码稍后、或在其他线程调用托管闭包时，使用核心库的 <code>foreignCallback</code> 注册协议：它返回静态 trampoline 与不透明 context 的组合，由原生 API 的 user-data 参数携带，并显式管理所有权（<code>retainForeignCallback</code>、<code>releaseForeignCallback</code>）。</li>
 </ul>
 

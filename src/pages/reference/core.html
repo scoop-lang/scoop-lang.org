@@ -125,6 +125,9 @@ fun main() {
 <h2 id="resources">资源</h2>
 <p><code>Disposable</code>、<code>Closeable</code> 与扩展函数 <code>use</code>（普通与挂起两个版本），见<a href="exceptions.html#resources">确定性资源释放</a>。</p>
 
+<h2 id="context">Context 与任务绑定</h2>
+<p>核心库提供 <code>Context&lt;T: ref&gt;</code>、<code>currentContext&lt;T&gt;()</code> 和 <code>contextOrNone&lt;T&gt;()</code>。必需读取和可选读取都使用精确的类型实参。见<a href="functions.html#context">按接口绑定</a>和<a href="effects.html#lookup">自定义载荷效应</a>。</p>
+
 <h2 id="coroutines">协程</h2>
 <div class="table-wrap"><table>
   <tr><th>声明</th><th>说明</th></tr>

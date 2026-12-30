@@ -158,7 +158,7 @@ fun main() {
 
 <h2 id="inheritance">继承与覆写</h2>
 <pre><code class="language-scoop">abstract class Animal(val name: String) {
-    abstract fun sound(): String
+    abstract fun sound(): String !{}
     open fun describe(): String = f"${name} says ${sound()}"
 }
 
@@ -187,8 +187,8 @@ fun main() {
 <h2 id="interfaces">接口</h2>
 <p>接口可以声明抽象方法、带默认实现的方法和属性，不能有字段、初值、构造函数或 <code>init</code> 块。接口声明需要 body，空接口写作 <code>interface Marker {}</code>。</p>
 <pre><code class="language-scoop">interface Named {
-    val name: String
-    fun greet(): String = f"hi, ${greetingName()}"
+    val name: String get() !{}
+    fun greet(): String = "hi, " + greetingName()
     private fun greetingName(): String = name     // private 辅助方法必须有函数体
 }
 
@@ -205,7 +205,8 @@ fun main() {
 }</code></pre>
 <ul>
   <li>类继承的方法优先于接口默认实现；多个互不相关的默认实现冲突时，必须显式覆写，可以用 <code>super&lt;I&gt;.member</code> 调用某个直接父接口的默认实现。</li>
-  <li>接口方法不能声明自己的类型参数，见<a href="generics.html#generic-methods">泛型方法</a>。</li>
+  <li>抽象方法与抽象访问器没有可供推导的正文。<code>get() !{}</code> 要求所有实现的 getter 都不向外传播效应。<a href="effects.html#rows">省略契约</a>时，调用者须考虑任意效应。</li>
+  <li>接口方法可以声明<a href="effects.html#callbacks">效应行参数</a>，不能声明自己的普通类型参数，见<a href="generics.html#generic-methods">泛型方法</a>。</li>
   <li>接口成员同样默认 <code>internal</code>。<code>public</code> 接口的抽象成员必须显式写 <code>public</code>，实现它的成员要写 <code>public override</code>。</li>
   <li>struct 与 enum 也可以实现接口，但不能实现要求 setter 的 <code>var</code> 属性。</li>
 </ul>
@@ -260,7 +261,7 @@ fun main() {
   <li><strong>匿名对象</strong>：<code>object : Base(args), I { … }</code> 是表达式，每次求值创建一个新的匿名 final 类实例。</li>
 </ul>
 <pre><code class="language-scoop">interface Shape {
-    fun area(): Double
+    fun area(): Double !{}
 }
 
 class Outer(val tag: String) {
@@ -338,7 +339,7 @@ fun main() {
   <li><code>operator fun provideDelegate(): D</code>（可选，在初始化时调用一次，返回真正的委托）。</li>
 </ul>
 <p><code>R</code> 是成员属性的所属类型、扩展属性的接收者类型，局部与顶层属性则为 <code>Unit</code>。协议中没有属性名或反射信息，需要时在 <code>by</code> 表达式中显式传入。</p>
-<pre><code class="language-scoop">class Lazy&lt;T&gt;(val compute: () -&gt; T) {
+<pre><code class="language-scoop">class Lazy&lt;T&gt;(val compute: () -&gt; T !{}) {
     var cached: T? = None
     operator fun getValue(thisRef: Unit): T = when (val c = cached) {
         case Some(val v) -&gt; v
@@ -374,7 +375,7 @@ fun main() {
 <h3 id="interface-delegation">接口委托</h3>
 <p>class 或 object 的接口列表中可以写 <code>I by expr</code>：未被显式实现的接口成员自动转发给 <code>expr</code> 的值。表达式在构造时求值一次并保存在实例中。</p>
 <pre><code class="language-scoop">interface Printer {
-    fun print(text: String): String
+    fun print(text: String): String !{}
     fun name(): String = "printer"
 }
 
@@ -417,10 +418,10 @@ fun main() {
 <h2 id="release">release 块</h2>
 <p>直接持有原生资源的 final class 可以声明一个 <code>release { … }</code> 块，在对象被垃圾回收时<strong>尽力</strong>清理遗漏释放的资源：</p>
 <pre><code class="language-scoop">@Extern(name = "malloc")
-fun nativeAlloc(size: ULong): Option&lt;Ptr&lt;Unit&gt;&gt;
+fun nativeAlloc(size: ULong): Option&lt;Ptr&lt;Unit&gt;&gt; !{}
 
 @Extern(name = "free")
-fun nativeFree(address: Ptr&lt;Unit&gt;)
+fun nativeFree(address: Ptr&lt;Unit&gt;) !{}
 
 final class NativeBuffer private constructor(private var handle: Option&lt;Ptr&lt;Unit&gt;&gt;) : Closeable {
     public override fun close() {

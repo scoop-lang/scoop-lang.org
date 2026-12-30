@@ -7,7 +7,7 @@ version = "0.1.0"
 kind = "executable"
 
 [dependencies]
-"scoop:scoop.db" = "0.1.0"
+"scoop:scoop.db" = "0.2.0"
 
 [build-dependencies]
-"scoop:scoop-db-generator" = "0.1.0"
+"scoop:scoop-db-generator" = "0.2.0"

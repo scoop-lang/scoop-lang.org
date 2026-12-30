@@ -109,6 +109,7 @@ REFERENCE = [
         "函数与对象",
         [
             ("reference/functions.html", "函数与闭包"),
+            ("reference/effects.html", "静态效应与任务绑定"),
             ("reference/classes.html", "类、接口与对象"),
             ("reference/generics.html", "泛型"),
         ],

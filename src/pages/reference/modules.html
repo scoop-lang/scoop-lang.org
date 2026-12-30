@@ -21,8 +21,8 @@ version = "0.1.0"
 kind = "executable"          # 或 "library"
 
 [dependencies]
-"scoop:scoop.std" = "0.1.0"                                         # 默认从 registry 获取
-"scoop:scoop.json" = "0.1.0"
+"scoop:scoop.std" = "0.2.0"                                         # 默认从 registry 获取
+"scoop:scoop.json" = "0.2.0"
 "dev.example:model" = { path = "../model" }                         # 本地源码
 "org.example:http" = { github = "example/http", tag = "v1.2.0" }    # Git / GitHub
 "org.example:log" = { version = "1.4.0", registry = "https://packages.example.org/" }
@@ -32,7 +32,7 @@ kind = "executable"          # 或 "library"
 "scoop:scoop.test" = "0.1.0"
 
 [build-dependencies]
-"scoop:scoop-codec-generator" = "0.1.0"</code></pre>
+"scoop:scoop-codec-generator" = "0.2.0"</code></pre>
 <ul>
   <li><code>schema</code> 与 <code>[cone]</code> 的四个字段必需；可选的 <code>license</code>、<code>repository</code>、<code>description</code>、<code>readme</code> 只用于发布和文档。未知字段是错误。</li>
   <li>只有核心库 <code>scoop.core</code> 是隐式依赖。项目直接使用的库写进 <code>[dependencies]</code>。用 <code>import</code> 引入短名称。</li>
@@ -98,7 +98,7 @@ rc = "resources/app.rc"      # 可选：相对 Cone 根的资源脚本（图标�
 </ul>
 
 <h2 id="imports">import</h2>
-<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.1.2
+<pre><code class="language-scoop">//! dep: scoop:scoop.std:0.2.0
 
 import scoop.collections.*                      // 导入 package 中的全部名称
 import scoop.time.Duration                      // 导入单个名称
@@ -188,6 +188,12 @@ public import dev.example.model.Order as PurchaseOrder</code></pre>
 Hello, Ada!
 Hello, Lin!</code></pre>
 
+<h3 id="diagnostics">入口的未处理异常</h3>
+<p><code>main</code> 可能向外抛出异常时，默认发出 <code>W1130</code>。在项目的 <code>Cone.toml</code> 中加入以下配置，<code>scoop check</code> 和构建就会把它报告为 <code>E1134</code>。</p>
+<pre><code class="language-toml">[diagnostics]
+unhandled-throw = "error"</code></pre>
+<p>省略设置或写 <code>"warning"</code> 使用默认行为。此选项只调整未处理异常的诊断。缺少必需绑定和违反<a href="effects.html#rows">显式效应契约</a>始终是错误。</p>
+
 <h2 id="single-file">单文件模式</h2>
 <p><code>scoop run file.scoop</code> 与 <code>scoop build file.scoop</code> 把指定的文件当作一个只含该文件的可执行 Cone：</p>
 <ul>
@@ -196,7 +202,7 @@ Hello, Lin!</code></pre>
   <li>不读取旁边的 <code>Cone.toml</code>、其他源文件或 C 源码，<code>package</code> 声明被忽略；</li>
   <li>首行可以是 <code>#!</code> 解释器行，见<a href="lexical.html#shebang">词法结构</a>。</li>
 </ul>
-<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.1.6
+<pre><code class="language-scoop">//! dep: scoop:scoop.platform:0.2.0
 
 import scoop.platform.env.currentDirectory
 

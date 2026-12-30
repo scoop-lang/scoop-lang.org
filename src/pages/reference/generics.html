@@ -62,7 +62,7 @@ fun main() {
 }</code></pre>
 <p>需要“接受某个类型的任意子类型的容器”时，把消费操作写成带上界的泛型函数；需要转换容器时，显式构造或 <code>map</code> 出目标类型：</p>
 <pre><code class="language-scoop">interface Animal {
-    fun name(): String
+    fun name(): String !{}
 }
 
 class Dog : Animal {
@@ -85,7 +85,7 @@ fun main() {
 <h2 id="bounds">上界与 where 子句</h2>
 <p><code>T : Bound</code> 要求类型实参是 <code>Bound</code> 的子类型，同时允许在函数体中使用 <code>Bound</code> 的成员。多个约束写在声明后的 <code>where</code> 子句中：</p>
 <pre><code class="language-scoop">interface Named {
-    fun name(): String
+    fun name(): String !{}
 }
 
 fun &lt;T : Compare&lt;T&gt;&gt; largest(a: T, b: T): T = if (a &gt; b) a else b
@@ -124,8 +124,9 @@ fun main() {
 }</code></pre>
 
 <h2 id="generic-methods">泛型方法的限制</h2>
+<p>这里的限制只针对普通类型参数。接口方法与覆写可以声明<a href="effects.html#callbacks">效应行参数</a>。每次调用分别推导行实参。</p>
 <ul>
-  <li><strong>接口方法不能声明自己的类型参数</strong>（接口本身可以是泛型的）：<code>interface I { fun &lt;T&gt; f(v: T) }</code> 是编译错误。</li>
+  <li><strong>接口方法不能声明自己的普通类型参数</strong>（接口本身可以是泛型的）：<code>interface I { fun &lt;T&gt; f(v: T) }</code> 是编译错误。</li>
   <li>class 中的泛型方法必须是 final 的，不能 <code>open</code>、<code>abstract</code> 或 <code>override</code>；它们总是直接调用，不经过虚分派。</li>
   <li>泛型方法有两组类型参数：宿主的类型实参由接收者决定，方法自己的类型实参由调用推断。两组参数不能重名。</li>
   <li>泛型函数的函数引用必须由期望类型确定全部类型实参，Scoop 没有“仍然是泛型”的函数值。</li>
@@ -144,7 +145,7 @@ fun main() {
 <h3 id="negative-constraints">负向约束</h3>
 <p><code>T : !I</code> 要求类型实参<strong>确定不</strong>实现接口 <code>I</code>，常用来为“实现了 <code>I</code>”与“没有实现 <code>I</code>”的类型分别提供重载：</p>
 <pre><code class="language-scoop">interface Debug {
-    fun debug(): String
+    fun debug(): String !{Throw&lt;Throwable&gt;}
 }
 
 struct Point(val x: Int) : Debug {
@@ -163,7 +164,7 @@ fun main() {
 <h3 id="companion-constraints">companion 约束</h3>
 <p><code>where T.Companion : I&lt;T&gt;</code> 要求类型实参直接拥有一个 <code>public</code> companion，并且该 companion 实现了 <code>I&lt;T&gt;</code>。在函数体中可以用 <code>T.Companion</code> 访问它，<code>T.method(…)</code> 等价于 <code>T.Companion.method(…)</code>。这让“工厂”“解析器”“编解码器”这类按类型提供的能力可以静态选择：</p>
 <pre><code class="language-scoop">interface Parser&lt;T&gt; {
-    fun parse(text: String): T
+    fun parse(text: String): T !{}
 }
 
 struct Celsius(val degrees: Long) {
@@ -194,7 +195,7 @@ class Version(val major: Int) {
     public fun label(): String = f"v${major}"
 }
 
-fun &lt;T&gt; describe(value: T): String where requires(v: T) { v.label(): String } =
+fun &lt;T&gt; describe(value: T): String where requires(v: T) { v.label(): String !{Throw&lt;Throwable&gt;} } =
     value.label()
 
 fun main() {
@@ -202,6 +203,7 @@ fun main() {
     println(describe(Version(2)))
 }</code></pre>
 <ul>
+  <li>方法的返回类型后可写<a href="effects.html#rows">效应上界</a>。这里允许 <code>label()</code> 抛出异常。省略上界时，泛型函数必须考虑该调用可能传播任意效应。</li>
   <li>要求块中列出方法调用（必须写出结果类型）或构造调用 <code>T(text: String)</code>；<code>T.method(…)</code> 形式要求 companion 上的方法。可以在要求前标注 <code>suspend</code>、<code>@NoGC</code> 或 <code>@Unsafe</code>。</li>
   <li>只查找类型自身<strong>公开</strong>的成员（包括继承的成员），不考虑扩展函数或调用点的可见性。</li>
   <li>函数体先使用名义上界提供的成员，只有上界中没有适用目标时才使用要求。要求不提供运算符能力。</li>
