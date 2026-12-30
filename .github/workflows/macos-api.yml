@@ -1,0 +1,56 @@
+name: Publish macOS and iOS API docs
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  registry:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Read the published Linux snapshot
+        id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python3 tools/api_publication.py snapshot)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Generate macOS and iOS API documentation
+        env:
+          SCOOP_NO_MODIFY_PATH: '1'
+          VERSION: ${{ steps.snapshot.outputs.version }}
+        run: |
+          sh install.sh "$VERSION" --skip-docs --no-modify-shell --target aarch64-apple-darwin --target aarch64-apple-ios
+          export PATH="$HOME/.scoop/bin:$PATH"
+          python3 tools/registry_docs.py tmp/registry --target aarch64-apple-darwin --target aarch64-apple-ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry-macos
+          path: tmp/registry/
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  pages:
+    needs: registry
+    # Wait for Pages only after compilation. A queued runner cannot block Linux.
+    concurrency:
+      group: github-pages
+      queue: max
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish-pages.yml
+    with:
+      platform: macos

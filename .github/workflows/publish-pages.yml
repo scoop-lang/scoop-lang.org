@@ -1,0 +1,88 @@
+name: Assemble and deploy website
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    env:
+      JEKYLL_ENV: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/download-artifact@v8
+        if: github.event_name != 'pull_request'
+        with:
+          name: registry-${{ inputs.platform }}
+          path: tmp/registry
+      - name: Select documents from the same Linux publication
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ inputs.platform }}
+        run: python3 tools/api_publication.py "$PLATFORM"
+      - name: Build website, guides and matching API documentation
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 tools/build.py
+          else
+            python3 tools/build.py --registry-docs tmp/registry
+          fi
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: api-snapshot
+          path: tmp/publication.json
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-snapshot
+          path: tmp
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      # Manual workflows only take inputs from a successful Pages deployment.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: published-api
+          path: tmp/publication.json
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error

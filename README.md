@@ -160,32 +160,48 @@ python3 tools/check_reference.py types ffi    # 指定页面
 - 发布正式 GitHub Release，构建该 Release 的 tag；预发布版本不会上线。
 - 在 Actions → Release website → Run workflow 中选择分支并手动运行。
 
-工作流使用 Python 3.13、Ruby 4.0 和 `Gemfile.lock` 安装依赖，执行 `tools/build.py`，将完整的 `dist/` 上传并部署。构建与部署是两个 job，构建失败不会替换线上网站。发布串行执行，不中断已经开始的部署。无需 PAT、部署密钥或 `gh-pages` 分支。
+Release website 和共用的 [Pages 工作流](.github/workflows/publish-pages.yml) 只使用 Ubuntu。构建采用 Python 3.13、Ruby 4.0 和 `Gemfile.lock`，由 `tools/build.py` 生成完整的 `dist/`。构建失败不会替换线上网站。部署串行执行，无需 PAT、部署密钥或 `gh-pages` 分支。
 
 ### 发布用的 API 文档
 
-发布时先运行一次 `scoop pm search --refresh --json`，为[官方 registry](https://registry.scoop-lang.org/index.html) 中每个未撤回的库选取一个版本。沿用包管理器的选择规则，优先使用稳定版，只有预览版时使用最新预览版。可执行包不列入目录。每个库从 Linux、macOS、Windows、iOS 中依次选择一个受支持的目标，目录标明生成文档所用的平台。
+每次实际发布网站时，Release website 都从 Linux 文档开始。它运行一次 `scoop pm search --refresh --json`，为[官方 registry](https://registry.scoop-lang.org/index.html) 中每个未撤回的库选取一个版本。包管理器优先选择稳定版，只有预览版时使用最新预览版。可执行包不列入目录。每个库按 Linux、macOS、Windows、iOS 的顺序选取首个受支持的目标。工具链自带的两个库使用 Linux 文档。
 
-两个构建环境共用同一份 `catalog.json`，按目标建立临时项目，用精确版本声明依赖，再运行 `scoop doc --locked`。部分 README 链接指向目录或包外文件，生成前会在临时包缓存中将它们改为源码仓库链接。工具链版本、清单和生成脚本都未变化时复用缓存的文档。
+| Actions 工作流 | 运行方式 | 发布范围 |
+| --- | --- | --- |
+| [Release website](.github/workflows/release.yml) | 按上面的事件运行 | 只生成 Linux 文档，建立新一轮目录和搜索索引 |
+| [Publish macOS and iOS API docs](.github/workflows/macos-api.yml) | 手动选择 `main` | 在 `xcode-27` 上用 Apple SDK 生成 macOS 和 iOS 文档 |
+| [Publish Windows API docs](.github/workflows/windows-api.yml) | 手动选择 `main` | 在 Ubuntu 上使用目标包自带的 LLVM-MinGW SDK 交叉生成 Windows 文档，另外在 Windows 上测试 PowerShell 安装器 |
 
-清单过期、缺少受支持的目标、编译失败或库版本不匹配都会阻止本次部署。拉取请求运行测试和普通预览构建，跳过全量编译和部署。
+补发平台文档时，等 Release website 成功后，在 Actions 中打开对应工作流，选择 **Run workflow** 和 `main`。两个手动工作流可以按任意顺序运行。排队等构建机和生成文档都在部署队列之外，不会阻塞官网。每次新的 Linux 部署都会清空上一轮的补充平台，即使版本号相同也需要重新手动发布。只检查版本并跳过构建的定时任务不改变线上内容。
 
-本地预览完整目录时可以下载同一次发布的 `registry-*` 产物，合并解压到 `tmp/registry/`，再运行下面最后一条命令。若要重新生成，两个环境都需要安装 `python3 tools/build.py --print-release` 对应的工具链及各自的两个目标。`scoop doc` 会编译依赖中的原生代码，macOS 需要 Xcode，Ubuntu 需要安装[发布工作流](.github/workflows/release.yml)中列出的 EGL、GTK、CUPS 和 FFmpeg 等开发包。
+GitHub Pages 每次替换整站。`tools/api_publication.py` 从最近一次成功部署的 `published-api` 读取官网提交对应的 Linux 构建编号、完整清单和各平台的运行编号。手动工作流沿用这份清单，进入部署队列后再次读取当前记录。只合并同一轮的 `registry-linux`、`registry-macos` 和 `registry-windows` 产物，重新生成目录及搜索索引。重复发布某个平台仅替换该平台。官网提交、Linux 构建编号、工具链、库或生成器清单不匹配时停止发布。发布记录和源文档产物保留 7 天，过期后先运行 Release website。
+
+各目标使用精确版本生成临时项目并运行 `scoop doc --locked`。指向目录或包外文件的 README 链接只在临时包缓存中改写。Linux 在工具链版本、清单和生成脚本均未变化时复用缓存。拉取请求运行测试和普通预览构建，跳过全量编译和部署。
+
+#### 本地预览
+
+下载同一次 Linux 发布的 `registry-linux` 产物并解压到 `tmp/registry/`。在网站仓库根目录运行以下命令即可预览 Linux 目录。第一步会把临时清单缩减为 Linux 库，保留在 `tmp/publication.json` 里的清单仍然完整。
 
 ```sh
-# 在一台机器上生成清单，将 tmp/registry/catalog.json 复制到另一台机器的相同位置
-python3 tools/registry_docs.py tmp/registry --snapshot
+GITHUB_RUN_ID=1 python3 tools/api_publication.py linux
+python3 tools/build.py --registry-docs tmp/registry
+```
+
+从源码预览全部目标时，两个环境都需要安装 `python3 tools/build.py --print-release` 对应的工具链和各自的目标。`scoop doc` 会编译依赖中的原生代码，macOS 需要 Xcode，Ubuntu 需要安装[发布工作流](.github/workflows/release.yml)中列出的 EGL、GTK、CUPS 和 FFmpeg 等开发包。使用全新的临时目录，保留这次生成的完整清单。
+
+```sh
+# Generate one catalog and copy it to the same path on both hosts.
+python3 tools/registry_docs.py tmp/full --snapshot
 
 # Linux x86-64
-python3 tools/registry_docs.py tmp/registry \
-  --target x86_64-unknown-linux-gnu --target x86_64-w64-windows-llvm-mingw-ucrt
+python3 tools/registry_docs.py tmp/full --target x86_64-unknown-linux-gnu
+python3 tools/registry_docs.py tmp/full --target x86_64-w64-windows-llvm-mingw-ucrt
 
 # macOS Apple Silicon
-python3 tools/registry_docs.py tmp/registry \
-  --target aarch64-apple-darwin --target aarch64-apple-ios
+python3 tools/registry_docs.py tmp/full --target aarch64-apple-darwin --target aarch64-apple-ios
 
-# 将四个目标目录和 catalog.json 放在同一个 tmp/registry/ 下
-python3 tools/build.py --registry-docs tmp/registry
+# Combine all four target directories alongside the original catalog.json.
+python3 tools/build.py --registry-docs tmp/full
 ```
 
 构建脚本按发行清单中 `targets` 和 `archives` 的关联定位目标包，优先使用 `x86_64-unknown-linux-gnu`，没有该目标时使用清单中首个宿主的默认目标。核对文件大小与 SHA-256 后，从 `docs/<target-triple>/` 提取 `scoop.core` 和 `scoop.test` 的公开文档。合并时保留各目标内的依赖链接，目录和搜索只收录每个库选定的平台。
@@ -200,7 +216,7 @@ python3 tools/build.py --registry-docs tmp/registry
 4. 检查 **Settings → Environments → github-pages** 的部署分支规则：允许 `main`；如果使用 Release 发布，还需要允许相应的 tag，例如 tag 规则 `v*`。手动运行也必须选择允许部署的分支。
 5. 打开 [Actions](https://github.com/scoop-lang/scoop-lang.org/actions/workflows/release.yml) 手动运行一次。若首次推送发生在启用 Pages 之前，配置完成后重新运行失败的工作流即可。
 
-仓库默认的 Actions 权限即可；工作流已为部署 job 声明 `pages: write` 和 `id-token: write`。若仓库限制了允许使用的 Actions，需要允许 `actions/*` 与 `ruby/setup-ruby`。
+工作流使用 `actions: read` 读取同一仓库的文档产物，部署 job 单独声明 `pages: write` 和 `id-token: write`。若仓库限制了允许使用的 Actions，需要允许 `actions/*` 与 `ruby/setup-ruby`。
 
 以上流程使用 GitHub 官方的[自定义 Pages 工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)，不会对生成后的 HTML 再执行默认 Jekyll 构建。
 
