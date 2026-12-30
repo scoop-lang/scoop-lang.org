@@ -104,6 +104,7 @@ fun main() {
     println(label(Tag("x")))
 }</code></pre>
 <ul>
+  <li><code>label</code> 通过类型参数 <code>T</code> 的上界调用 <code>name()</code>。这里保留 <code>!{}</code>，让泛型函数可以依赖所有 <code>Named</code> 实现的共同保证。直接接收接口值的写法见<a href="effects.html#instances">按实例推导效应行</a>。</li>
   <li>同一参数至多有一个 class 上界，可以有多个不同的 interface 上界。</li>
   <li>上界必须是参数完整的 class 或 interface application，例如 <code>T : Base&lt;String&gt;</code>；不能是值类型、函数类型、<code>Any</code> 或另一个类型参数。</li>
   <li>上界可以引用被约束的参数本身：<code>T : Equals&lt;T&gt;</code> 表示“<code>T</code> 能与 <code>T</code> 比较”。</li>

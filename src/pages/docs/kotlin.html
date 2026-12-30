@@ -53,6 +53,7 @@ val prod = base.{ host: "example.com", port: 443 }</code></pre>
 <h2 id="closures">闭包与 lambda</h2>
 <ul>
   <li>闭包只能捕获 <code>val</code>、参数和 <code>this</code>，<strong>读写</strong>外层局部 <code>var</code> 都会报错；需要共享可变状态时显式捕获一个引用对象并修改它的属性；</li>
+  <li>主构造器可以用 <code>val action: () -&gt; Unit</code> 保存回调。每个实例分别保留<a href="../reference/effects.html#instances">回调的效应</a>，实际执行 <code>action()</code> 时才需要相应的绑定。</li>
   <li>捕获在创建时按值发生：值类型被完整复制进闭包环境；</li>
   <li>lambda 中不能写裸 <code>return</code> 跳出外层函数；</li>
   <li><a href="../reference/functions.html#compat-modifiers"><code>inline</code></a> 向优化器建议内联，闭包的捕获和返回规则保持不变。<code>noinline</code>、<code>crossinline</code>、<code>reified</code> 与 <code>tailrec</code> 只用于兼容 Kotlin 语法。</li>

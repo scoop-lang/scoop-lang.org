@@ -23,7 +23,7 @@ fun main() {
 <pre data-check="skip"><code class="language-scoop">annotation class Extern(val lib: String = "", val name: String = "", val abi: String = "c", val captureErrno: Boolean = false)</code></pre>
 <ul>
   <li><code>@Extern</code> 只能用于顶层、非泛型、非挂起的函数，函数体必须省略。<code>name</code> 是原生符号名，省略时使用声明名；<code>lib</code> 是逻辑库名（不是路径），对应清单中的 <a href="#native-libraries"><code>[[native.libraries]]</code></a>，空串表示默认命名空间（如 libc）。</li>
-  <li>无正文声明省略<a href="effects.html#rows">效应行</a>会让调用者按任意效应检查。这里的 C 函数不传播 Scoop 效应，故声明 <code>!{}</code>。原生内存访问、调用约定与安全要求仍须单独满足。</li>
+  <li><code>@Extern</code> 函数省略<a href="effects.html#rows">效应行</a>会让调用者按任意效应检查。这里的 C 函数不传播 Scoop 效应，故声明 <code>!{}</code>。原生内存访问、调用约定与安全要求仍须单独满足。</li>
   <li>C ABI（默认 <code>abi = "c"</code>）的 extern 函数是 <strong>unsafe</strong> 的，只能在 unsafe 上下文中调用。</li>
   <li>签名中的每个参数与结果都必须是 <a href="#c-types">C-FFI-safe</a> 的类型；<code>String</code>、数组、class 等托管引用出现在 C 边界上是编译错误。</li>
   <li>不支持 C 的可变参数（<code>printf</code> 式的 <code>...</code>），需要时用 C 包装函数。Scoop 的 <code>vararg</code> 也不能用于 C extern。</li>

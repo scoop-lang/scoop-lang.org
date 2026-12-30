@@ -1,0 +1,27 @@
+effect Station(String)
+
+interface Board {
+    fun text(): String
+}
+
+class Message(val render: () -> String) : Board {
+    override fun text(): String = render()
+}
+
+fun display(board: Board) {
+    println(board.text())
+}
+
+fun main() {
+    val fixed: Board = Message { "请先下后上" }
+    val stationName: () -> String = { ask<Station>() + "站" }
+    val live: Board = Message(stationName)
+
+    display(fixed)
+    handle(Station("苏州")) {
+        display(live)
+    }
+    handle(Station("上海")) {
+        display(live)
+    }
+}

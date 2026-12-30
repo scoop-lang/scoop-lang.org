@@ -5,8 +5,7 @@ import scoop.text.*
 interface Animal {
     val name: String
         get() !{}
-    fun sound(): String !{}
-    fun greet(): String = f"${name} says ${sound()}"
+    fun sound(): String
 }
 
 open class Pet(override val name: String) : Animal {
@@ -16,6 +15,8 @@ open class Pet(override val name: String) : Animal {
 class Dog(name: String) : Pet(name) {
     override fun sound(): String = "woof"
 }
+
+fun greet(animal: Animal): String = animal.name + " says " + animal.sound()
 
 class Counter {
     var value: Int = 0
@@ -41,9 +42,8 @@ object Registry {
 fun String.shout(): String = this.uppercaseAscii() + "!"
 
 fun main() {
-    val animals: Array<Animal> = [Dog("Rex") as Animal, Pet("Tom") as Animal]
-    for (a in animals)
-        println(a.greet())
+    println(greet(Dog("Rex")))
+    println(greet(Pet("Tom")))
 
     val c = Counter.startingAt(2)
     c.increment()

@@ -145,6 +145,7 @@ fun main() {
 <p>函数类型写作 <code>(P1, P2) -&gt; R</code>，无参数时写作 <code>() -&gt; R</code>。挂起函数类型写作 <code>suspend (P) -&gt; R</code>；带接收者的函数类型写作 <code>A.(P) -&gt; R</code> 或 <code>suspend A.(P) -&gt; R</code>。</p>
 <ul>
   <li>函数类型是<strong>引用类型</strong>。函数值可以携带捕获的环境，由 GC 管理。</li>
+  <li>用 <code>val</code> 保存函数时，即使写出了参数和结果类型，编译器仍能从初值推导调用它的效应。把回调保存在主构造器的只读属性里，还能<a href="effects.html#instances">按实例分别推导</a>。</li>
   <li>函数类型的身份由是否挂起、接收者、各参数类型与结果类型决定，不包含参数名、默认值或 <code>vararg</code>。</li>
   <li>参数类型<strong>逆变</strong>、结果类型<strong>协变</strong>：<code>(Any) -&gt; String</code> 可以用作 <code>(String) -&gt; Any</code>。普通函数类型与挂起函数类型之间没有转换。</li>
   <li>带接收者的函数类型与“把接收者作为第一个参数”的普通函数类型可以相互适配：<code>Int.() -&gt; Int</code> 的值可以赋给 <code>(Int) -&gt; Int</code>，反之亦然。</li>
@@ -326,6 +327,7 @@ fun main() {
         report("ready")
     }
 }</code></pre>
+<p><code>report</code> 从任务绑定中读取 <code>Logger</code>，无法确定提供的是哪一种实现。这里给 <code>write</code> 写 <code>!{}</code>，让所有日志器都保证调用时不向外传播效应。</p>
 <p><code>Context(console)</code> 推导出的键是 <code>Context&lt;ConsoleLogger&gt;</code>，满足不了 <code>Context&lt;Logger&gt;</code>。这里显式选择接口键。只在有日志器时记录消息，可以改用 <code>contextOrNone&lt;Logger&gt;()</code>。另见<a href="effects.html#context">旧版写法迁移</a>与<a href="effects.html#closures">闭包读取绑定的时机</a>。</p>
 
 <h2 id="compat-modifiers">inline 与兼容修饰符</h2>

@@ -233,7 +233,8 @@ scoop api --docs target/docs search Json</code></pre>
 <p>常用选项：<code>--release</code>（优化构建）、<code>--target &lt;triple&gt;</code>（交叉目标）、<code>--target-dir</code>（输出目录）、<code>-j</code>（并发编译进程数）、<code>--message-format json</code>（机器可读诊断）。</p>
 
 <h2 id="diagnostics">读懂编译器诊断</h2>
-<p>升级到 0.2.0-alpha.1 后，如果旧程序在 <code>context</code> 处报错，可以先看<a href="../reference/effects.html#context">任务绑定迁移表</a>。如果看到 <code>W1130</code>，沿 <code>note</code> 给出的调用路径检查可能从 <code>main</code> 逸出的异常。默认情况下这条警告不阻止构建。<a href="../reference/modules.html#diagnostics">将它设为错误</a>后会报告 <code>E1134</code>。</p>
+<p>从 0.2.0-alpha.2 起，编译器可以根据<a href="../reference/effects.html#instances">接口值和只读回调</a>推导更多效应行。升级后可以省去只为转发调用而补写的上界，再用 <code>scoop check</code> 验证。如果 <code>!{}</code> 是对所有实现的要求，就要保留它。</p>
+<p>从 0.1 升级时，如果旧程序在 <code>context</code> 处报错，先看<a href="../reference/effects.html#context">任务绑定迁移表</a>。如果看到 <code>W1130</code>，沿 <code>note</code> 给出的调用路径检查可能从 <code>main</code> 逸出的异常。默认情况下这条警告不阻止构建。<a href="../reference/modules.html#diagnostics">将它设为错误</a>后会报告 <code>E1134</code>。</p>
 <p>以下格式适用于包含<a href="https://github.com/scoop-lang/scoop/pull/146">诊断编号更新</a>的工具链；较早版本可能仍显示阶段码。可用 <code>scoop --version</code> 确认正在使用的版本。</p>
 <pre><code class="language-text">error[E0501]: initializer of `n` must be of type Int, found String</code></pre>
 <p>编号由前缀、两位分类号和两位规则序号组成。<code>E0501</code> 中的 <code>05</code> 是类型与转换，<code>01</code> 是类型不匹配；它标识实际规则，同一规则在不同编译阶段或工具中使用同一个编号。具体措辞、类型名和位置会随程序变化。</p>

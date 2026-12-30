@@ -153,7 +153,7 @@ fun main() {
 <h3 id="implementing-interfaces">实现接口</h3>
 <p>struct 与 enum 可以实现接口，实现的成员必须写 <code>override</code>；覆写 <code>public</code> 接口成员（例如 <code>ToString.toString</code>）时还要写 <code>public</code>，因为成员默认是 <code>internal</code>。值类型的方法总是 final。接口若要求可写属性（<code>var</code>），值类型不能实现它。</p>
 <pre><code class="language-scoop">interface Describable {
-    fun describe(): String !{Throw&lt;Throwable&gt;}
+    fun describe(): String
 }
 
 struct Point(val x: Int, val y: Int) : Describable, ToString {
@@ -167,6 +167,8 @@ fun main() {
     println(d.describe())
     println(p)
 }</code></pre>
+
+<p>这里 <code>d</code> 的静态类型是 <code>Describable</code>。编译器仍能追踪到它来自 <code>Point</code>，所以 <code>d.describe()</code> 的<a href="effects.html#instances">效应行</a>由 <code>Point.describe</code> 的实现决定。</p>
 
 <h3 id="boxing">装箱</h3>
 <p>值类型转换为引用类型（<code>Any</code> 或实现的接口）时自动装箱为堆对象。装箱后的对象不可变、具有 identity，<code>==</code> 按装箱后的静态类型查找 <code>equals</code>。用 <code>is</code>、<code>as</code>、<code>as?</code> 或模式可以取回原来的值。</p>

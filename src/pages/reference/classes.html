@@ -180,7 +180,7 @@ fun main() {
   <li>覆写必须写 <code>override</code>；<code>override</code> 成员默认仍可被进一步覆写，<code>final override</code> 终止覆写。</li>
   <li>属性覆写要求名称和类型完全相同；<code>var</code> 可以覆写 <code>val</code>，反之不行。</li>
   <li><code>super.member(…)</code> 直接调用直接基类中的实现，不经过虚分派；<code>super</code> 不是独立的表达式。</li>
-  <li>抽象类不能直接构造；具体类必须实现继承来的全部抽象成员。</li>
+  <li>抽象类不能直接构造，具体类必须实现继承来的全部抽象成员。这里给抽象类的 <code>sound()</code> 标上 <code>!{}</code>，要求每个覆写都不向外传播效应。省略它时，调用方必须考虑任意效应。</li>
   <li>泛型方法不能是 <code>open</code>、<code>abstract</code> 或 <code>override</code>，见<a href="generics.html#generic-methods">泛型方法</a>。</li>
 </ul>
 
@@ -205,7 +205,8 @@ fun main() {
 }</code></pre>
 <ul>
   <li>类继承的方法优先于接口默认实现；多个互不相关的默认实现冲突时，必须显式覆写，可以用 <code>super&lt;I&gt;.member</code> 调用某个直接父接口的默认实现。</li>
-  <li>抽象方法与抽象访问器没有可供推导的正文。<code>get() !{}</code> 要求所有实现的 getter 都不向外传播效应。<a href="effects.html#rows">省略契约</a>时，调用者须考虑任意效应。</li>
+  <li>普通接口方法可以只写 <code>fun sound(): String</code>。在 <a href="../examples/classes.scoop" download>classes.scoop</a> 中，<code>greet(animal: Animal)</code> 调用 <code>animal.sound()</code>，编译器能根据<a href="effects.html#instances">传入的实例推导效应行</a>。</li>
+  <li>抽象访问器没有这条推导规则。这里的 <code>get() !{}</code> 保证读取任何 <code>Named</code> 的 <code>name</code> 都不向外传播效应。省略契约时，读取方须考虑任意效应。</li>
   <li>接口方法可以声明<a href="effects.html#callbacks">效应行参数</a>，不能声明自己的普通类型参数，见<a href="generics.html#generic-methods">泛型方法</a>。</li>
   <li>接口成员同样默认 <code>internal</code>。<code>public</code> 接口的抽象成员必须显式写 <code>public</code>，实现它的成员要写 <code>public override</code>。</li>
   <li>struct 与 enum 也可以实现接口，但不能实现要求 setter 的 <code>var</code> 属性。</li>
@@ -261,7 +262,7 @@ fun main() {
   <li><strong>匿名对象</strong>：<code>object : Base(args), I { … }</code> 是表达式，每次求值创建一个新的匿名 final 类实例。</li>
 </ul>
 <pre><code class="language-scoop">interface Shape {
-    fun area(): Double !{}
+    fun area(): Double
 }
 
 class Outer(val tag: String) {
@@ -339,7 +340,7 @@ fun main() {
   <li><code>operator fun provideDelegate(): D</code>（可选，在初始化时调用一次，返回真正的委托）。</li>
 </ul>
 <p><code>R</code> 是成员属性的所属类型、扩展属性的接收者类型，局部与顶层属性则为 <code>Unit</code>。协议中没有属性名或反射信息，需要时在 <code>by</code> 表达式中显式传入。</p>
-<pre><code class="language-scoop">class Lazy&lt;T&gt;(val compute: () -&gt; T !{}) {
+<pre><code class="language-scoop">class Lazy&lt;T&gt;(val compute: () -&gt; T) {
     var cached: T? = None
     operator fun getValue(thisRef: Unit): T = when (val c = cached) {
         case Some(val v) -&gt; v
@@ -370,6 +371,7 @@ fun main() {
     val m = Model()
     m.score = 5            // changed to 5
 }</code></pre>
+<p><code>Lazy</code> 用只读属性保存 <code>compute</code>。构造时只保存回调，第一次读取 <code>answer</code> 才执行它。编译器能为每个 <code>Lazy</code> 实例<a href="effects.html#instances">推导回调的效应</a>，这里无需限定回调为 <code>!{}</code>。</p>
 <p>委托表达式在属性初始化时求值一次。委托调用是同步的，可以分配内存和抛出异常，但不能挂起。struct 与 enum 不能有委托属性。</p>
 
 <h3 id="interface-delegation">接口委托</h3>
@@ -391,7 +393,7 @@ fun main() {
     val p = Logged(Exclaim())
     println(p.print("hi") + " " + p.name())
 }</code></pre>
-<p>转发优先于接口的默认实现；多个委托都能提供同一个成员时必须显式覆写。被委托对象内部的调用仍作用于它自身，不会转到宿主的覆写。</p>
+<p><code>Printer.print</code> 明确写出 <code>!{}</code>，这样所有被委托的实现都要遵守同一上界。转发优先于接口的默认实现。多个委托都能提供同一个成员时必须显式覆写。被委托对象内部的调用仍作用于它自身，不会转到宿主的覆写。</p>
 
 <h2 id="conditional-conformance">条件接口实现</h2>
 <p>泛型类型可以只在类型实参满足条件时实现某个接口。在类型 body 中写 <code>override interface 接口 where 条件 { 成员 }</code>：</p>

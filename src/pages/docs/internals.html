@@ -15,7 +15,7 @@
 <div class="table-wrap"><table>
   <tr><th>阶段</th><th>职责</th></tr>
   <tr><td><b>Parser / AST</b></td><td>保留原始源码顺序、byte span、显式类型实参、各种实参形式以及声明、表达式、模式与控制转移结构。可恢复的语法分析同时服务于语言服务。</td></tr>
-  <tr><td><b>HIR</b></td><td>名称解析、重载决议、类型推断与检查、smart cast、可见性、穷尽性、<a href="../reference/effects.html">效应行</a>推导与检查，以及挂起、NoGC 和 unsafe 检查。跨 Cone 接口保留效应契约，仅行不同不会增加单态化实例。输出导出模板（供下游 Cone 实例化泛型）与本 Cone 的具体化 HIR。</td></tr>
+  <tr><td><b>HIR</b></td><td>名称解析、重载决议、类型推断与检查、smart cast、可见性、穷尽性、<a href="../reference/effects.html">效应行</a>推导与检查，以及挂起、NoGC 和 unsafe 检查。导出的契约保留参数、接收者与返回值之间的效应关系，跨 Cone 调用仍可<a href="../reference/effects.html#instances">按实例推导</a>。这些信息不改变对象布局，也不会因效应行不同而增加单态化实例。输出导出模板（供下游 Cone 实例化泛型）与本 Cone 的具体化 HIR。</td></tr>
   <tr><td><b>MIR</b></td><td>只接收已具体化的 HIR；每个表达式具有精确类型，调用与短路求值展开为 CFG，并严格保持求值顺序。协程状态机、闭包环境、装箱在此层显式化。</td></tr>
   <tr><td><b>LIR</b></td><td>以完整操作表达托管分配、字段/数组写入、值复制、原子访问、safepoint poll 与 release 发布，携带实际类型、布局、GC effect 和 live set。</td></tr>
   <tr><td><b>代码生成</b></td><td>原生后端通过 LLVM 生成目标代码，处理调用约定、异常展开和 GC 根。Wasm GC 后端直接生成模块，使用引擎提供的引用类型和异常处理。</td></tr>

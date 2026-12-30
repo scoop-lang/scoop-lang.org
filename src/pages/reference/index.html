@@ -89,7 +89,11 @@
   </div>
   <div data-terms="效应行 effect row !{} !E !in forbids 回调 上界 E1131 E1132 E1133 E1135">
     <dt><a href="effects.html#rows"><code>!{}</code> 与效应行</a></dt>
-    <dd>限制函数对外的行为，用<a href="effects.html#callbacks">行参数</a>保留传入回调的效应。</dd>
+    <dd>用上界限制函数对外的行为，用<a href="effects.html#callbacks">行参数</a>约束传入的回调。</dd>
+  </div>
+  <div data-terms="效应行推导 effect row inference interface 接口方法 只读属性 实例 回调 val var">
+    <dt><a href="effects.html#instances">什么时候可以省略效应行</a></dt>
+    <dd>同一个接口，调用不同实例时可以有不同的效应。回调保存在<a href="effects.html#stored">私有可写属性</a>中时，还要合并各次写入的效应。</dd>
   </div>
   <div data-terms="lambda 匿名函数 var val 捕获 闭包 函数类型 ->">
     <dt><a href="functions.html#captures">闭包能捕获什么</a></dt>
